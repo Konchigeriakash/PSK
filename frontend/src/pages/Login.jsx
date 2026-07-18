@@ -48,7 +48,7 @@ const Login = () => {
     <div className="auth-page-container">
       <div className="auth-card">
         <h2>Welcome Back</h2>
-        <p className="auth-subtitle">Login to your Arogya Oils account</p>
+        <p className="auth-subtitle">Login to your Parvati Shankar Oils account</p>
 
         {errorMsg && <div className="notification notif-error">{errorMsg}</div>}
         {infoMsg && <div className="notification notif-info">{infoMsg}</div>}
