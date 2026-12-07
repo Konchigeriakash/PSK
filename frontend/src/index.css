@@ -1,0 +1,129 @@
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+@import "@astryxdesign/theme-chocolate/theme.css";
+@import "@astryxdesign/theme-chocolate/fonts.css";
+@import "@astryxdesign/core/tailwind-theme.css";
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@layer base {
+  :root {
+    --ink-950: #0e0a06;
+    --ink-900: #15100a;
+    --ink-800: #20180f;
+    --ink-700: #33261a;
+    --ink-600: #4a3926;
+
+    --gold-300: #f7d58b;
+    --gold-400: #f2be5c;
+    --gold-500: #e8a93b;
+    --gold-600: #c58519;
+
+    --cream-50: #fcf8ee;
+    --cream-100: #f5ecd6;
+    --cream-200: #e9dab8;
+    --cream-300: #d4c097;
+
+    --leaf-700: #2c4220;
+    --leaf-500: #4e6f34;
+    --leaf-300: #9db87a;
+    --seed-500: #8a5a2b;
+
+    --muted-on-dark: #b3a488;
+    --muted-on-light: #7a6a52;
+    --whatsapp-500: #25d366;
+    --whatsapp-700: #128c7e;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--color-background-body);
+    color: var(--color-text-primary);
+    font-family: 'DM Sans', var(--font-family-body), sans-serif;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--gold-500) 28%, transparent);
+    color: inherit;
+  }
+}
+
+@layer components {
+  .font-story-display {
+    font-family: 'Fraunces', Georgia, serif;
+    font-variation-settings: 'SOFT' 0, 'WONK' 1;
+  }
+
+  .font-story-sans {
+    font-family: 'DM Sans', system-ui, sans-serif;
+    font-variation-settings: 'opsz' 14;
+  }
+
+  .psk-container {
+    width: min(100% - 2rem, 1280px);
+    margin-inline: auto;
+  }
+
+  @media (min-width: 768px) {
+    .psk-container {
+      width: min(100% - 3rem, 1280px);
+    }
+  }
+
+  .psk-hairline-grid {
+    background-image:
+      linear-gradient(to right, color-mix(in srgb, var(--color-border) 35%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--color-border) 35%, transparent) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  .psk-pixel-border {
+    box-shadow:
+      0 0 0 1px var(--color-border),
+      4px 4px 0 0 color-mix(in srgb, var(--color-accent) 18%, transparent);
+  }
+
+  .psk-shiny-text {
+    background: linear-gradient(
+      120deg,
+      currentColor 38%,
+      color-mix(in srgb, var(--color-warning) 85%, #ffffff) 50%,
+      currentColor 62%
+    );
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: psk-shine 6s linear infinite;
+  }
+}
+
+@keyframes psk-shine {
+  0% {
+    background-position: 120% 0;
+  }
+  100% {
+    background-position: -120% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .psk-shiny-text {
+    animation: none;
+    background: none;
+    -webkit-background-clip: initial;
+    background-clip: initial;
+  }
+}

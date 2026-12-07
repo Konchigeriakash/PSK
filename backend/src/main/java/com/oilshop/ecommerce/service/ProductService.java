@@ -1,0 +1,136 @@
+package com.oilshop.ecommerce.service;
+
+import com.oilshop.ecommerce.dto.ProductDTO;
+import com.oilshop.ecommerce.model.Product;
+import com.oilshop.ecommerce.repository.ProductRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class ProductService {
+
+    private final ProductRepository productRepository;
+
+    @Autowired
+    public ProductService(ProductRepository productRepository) {
+        this.productRepository = productRepository;
+    }
+
+    public Page<ProductDTO> getAllActiveProducts(String category, String search, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Page<Product> productPage = productRepository.findActiveProducts(category, search, pageable);
+        return productPage.map(this::convertToDTO);
+    }
+
+    public Product getProductById(Long id) {
+        return productRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + id));
+    }
+
+    public ProductDTO getProductDTOById(Long id) {
+        return convertToDTO(getProductById(id));
+    }
+
+    @Transactional
+    public ProductDTO createProduct(ProductDTO productDTO) {
+        validateProduct(productDTO);
+        Product product = new Product(
+                productDTO.getName(),
+                productDTO.getDescription(),
+                productDTO.getPricePerUnit(),
+                productDTO.getUnit(),
+                productDTO.getStockQuantity(),
+                productDTO.getImageUrl(),
+                productDTO.getCategory(),
+                productDTO.getIsActive() != null ? productDTO.getIsActive() : true
+        );
+        Product saved = productRepository.save(product);
+        return convertToDTO(saved);
+    }
+
+    @Transactional
+    public ProductDTO updateProduct(Long id, ProductDTO productDTO) {
+        validateProduct(productDTO);
+        Product product = getProductById(id);
+        product.setName(productDTO.getName());
+        product.setDescription(productDTO.getDescription());
+        product.setPricePerUnit(productDTO.getPricePerUnit());
+        product.setUnit(productDTO.getUnit());
+        product.setStockQuantity(productDTO.getStockQuantity());
+        product.setImageUrl(productDTO.getImageUrl());
+        product.setCategory(productDTO.getCategory());
+        if (productDTO.getIsActive() != null) {
+            product.setIsActive(productDTO.getIsActive());
+        }
+        Product saved = productRepository.save(product);
+        return convertToDTO(saved);
+    }
+
+    @Transactional
+    public void deleteProduct(Long id) {
+        Product product = getProductById(id);
+        // Soft delete/deactivate to preserve order history references
+        product.setIsActive(false);
+        productRepository.save(product);
+    }
+
+    @Transactional
+    public ProductDTO updateStock(Long id, int stockQuantity) {
+        Product product = getProductById(id);
+        product.setStockQuantity(stockQuantity);
+        Product saved = productRepository.save(product);
+        return convertToDTO(saved);
+    }
+
+    public ProductDTO convertToDTO(Product product) {
+        return new ProductDTO(
+                product.getId(),
+                product.getName(),
+                product.getCategory(),
+                product.getDescription(),
+                product.getPricePerUnit(),
+                product.getUnit(),
+                product.getStockQuantity(),
+                product.getImageUrl(),
+                product.getIsActive(),
+                product.getCreatedAt(),
+                product.getUpdatedAt()
+        );
+    }
+
+    private void validateProduct(ProductDTO productDTO) {
+        if (productDTO == null) {
+            throw new IllegalArgumentException("Product details are required");
+        }
+        if (isBlank(productDTO.getName())) {
+            throw new IllegalArgumentException("Product name is required");
+        }
+        if (isBlank(productDTO.getDescription())) {
+            throw new IllegalArgumentException("Product description is required");
+        }
+        if (productDTO.getPricePerUnit() == null || productDTO.getPricePerUnit() <= 0) {
+            throw new IllegalArgumentException("Price per unit must be greater than 0");
+        }
+        if (isBlank(productDTO.getUnit())) {
+            throw new IllegalArgumentException("Product unit is required");
+        }
+        if (productDTO.getStockQuantity() == null || productDTO.getStockQuantity() < 0) {
+            throw new IllegalArgumentException("Stock quantity cannot be negative");
+        }
+        if (isBlank(productDTO.getImageUrl())) {
+            throw new IllegalArgumentException("Product image URL is required");
+        }
+        if (isBlank(productDTO.getCategory())) {
+            throw new IllegalArgumentException("Product category is required");
+        }
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
+    }
+}
