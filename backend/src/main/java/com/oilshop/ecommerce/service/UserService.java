@@ -27,20 +27,12 @@ public class UserService {
             throw new IllegalArgumentException("Email Address already in use!");
         }
 
-        Role role = Role.CUSTOMER;
-        if (signupRequest.getRole() != null) {
-            try {
-                role = Role.valueOf(signupRequest.getRole().toUpperCase());
-            } catch (IllegalArgumentException e) {
-                // Default to CUSTOMER if invalid role supplied
-            }
-        }
-
+        // Public registration always creates customer accounts.
         User user = new User(
                 signupRequest.getName(),
                 signupRequest.getEmail(),
                 passwordEncoder.encode(signupRequest.getPassword()),
-                role,
+                Role.CUSTOMER,
                 signupRequest.getPhone()
         );
 

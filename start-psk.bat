@@ -12,7 +12,7 @@ echo.
 
 where node >nul 2>&1
 if errorlevel 1 (
-    echo [ERROR] Node.js was not found on PATH. Please install Node.js 18+.
+    echo [ERROR] Node.js was not found on PATH. Please install Node.js 22.12+.
     pause
     exit /b 1
 )
@@ -20,6 +20,13 @@ if errorlevel 1 (
 where mvn >nul 2>&1
 if errorlevel 1 (
     echo [ERROR] Maven ^(mvn^) was not found on PATH. Please install Maven or add it to PATH.
+    pause
+    exit /b 1
+)
+
+if not defined APP_JWT_SECRET (
+    echo [ERROR] Set APP_JWT_SECRET to a unique Base64-encoded key before running this launcher.
+    echo See README.md for local configuration.
     pause
     exit /b 1
 )
@@ -62,9 +69,7 @@ echo   Servers launched in separate windows!
 echo   Frontend : http://localhost:5173
 echo   Backend  : http://localhost:8081
 echo.
-echo   Demo Accounts:
-echo     Admin    : admin@oilshop.com / adminpassword
-echo     Customer : john@gmail.com    / password123
+echo   Register a customer locally or configure optional bootstrap accounts.
 echo ============================================================
 echo.
 pause

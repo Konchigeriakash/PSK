@@ -94,7 +94,9 @@ Use a local database for demo accounts, checkout testing and administrative acti
 | `APP_WHATSAPP_STORE_NUMBER` | Store number in international format |
 | `VITE_API_URL` | Backend origin, default `http://localhost:8081` |
 
-Configure backend secrets on the server and never place them in frontend environment variables or commit them. Configure production credentials independently of local test accounts.
+Configure backend secrets on the server and never place them in frontend environment variables or commit them. The backend requires a signing key at startup. Generate a different key for each environment.
+
+For a disposable local demo, optionally set both `APP_BOOTSTRAP_ADMIN_EMAIL` and `APP_BOOTSTRAP_ADMIN_PASSWORD` to create an administrator on first startup. Set `APP_BOOTSTRAP_CUSTOMER_EMAIL` and `APP_BOOTSTRAP_CUSTOMER_PASSWORD` only if you need a seeded customer for the API collection. Omit both values for an account to skip provisioning. Choose unique passwords of at least 12 characters. Existing accounts are left unchanged.
 
 ## API overview
 
@@ -122,7 +124,7 @@ npm run build
 
 GitHub Actions verifies the Maven build and runs frontend lint and production build checks.
 
-Import [the Postman collection](backend/postman/postman_collection.json) and target the local API to exercise authentication, product, cart, order, and admin routes. A previous saved Newman run recorded 50 assertions with no failures.
+Import [the Postman collection](backend/postman/postman_collection.json), set its four account variables to your local demo credentials, and target the local API to exercise authentication, product, cart, order, and admin routes. A previous saved Newman run recorded 50 assertions with no failures.
 
 ## Deployment
 
