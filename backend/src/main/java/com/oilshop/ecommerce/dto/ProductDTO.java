@@ -1,15 +1,23 @@
 package com.oilshop.ecommerce.dto;
 
 import java.time.LocalDateTime;
+import jakarta.validation.constraints.*;
 
 public class ProductDTO {
     private Long id;
+    @NotBlank @Size(max = 255)
     private String name;
+    @NotBlank @Size(max = 80)
     private String category;
+    @NotBlank @Size(max = 10000)
     private String description;
+    @NotNull @Positive
     private Double pricePerUnit;
+    @NotBlank @Size(max = 80)
     private String unit;
+    @NotNull @PositiveOrZero
     private Integer stockQuantity;
+    @NotBlank @Size(max = 255)
     private String imageUrl;
     private Boolean isActive;
     private LocalDateTime createdAt;

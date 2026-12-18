@@ -1,6 +1,10 @@
 package com.oilshop.ecommerce.controller;
 
 import com.oilshop.ecommerce.dto.CartDTO;
+import com.oilshop.ecommerce.dto.CartItemRequest;
+import com.oilshop.ecommerce.dto.QuantityRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 import com.oilshop.ecommerce.security.UserPrincipal;
 import com.oilshop.ecommerce.service.CartService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,7 +31,7 @@ public class CartController {
         try {
             requireAuthenticatedUser(currentUser);
             return ResponseEntity.ok(cartService.getCartDTO(currentUser.getId()));
-        } catch (Exception e) {
+        } catch (IllegalArgumentException e) {
             Map<String, Object> response = new HashMap<>();
             response.put("success", false);
             response.put("message", e.getMessage());
@@ -37,17 +41,12 @@ public class CartController {
 
     @PostMapping
     public ResponseEntity<?> addItemToCart(@AuthenticationPrincipal UserPrincipal currentUser,
-                                           @RequestBody Map<String, Object> payload) {
+                                           @Valid @RequestBody CartItemRequest payload) {
         try {
             requireAuthenticatedUser(currentUser);
-            Long productId = parseRequiredLong(payload, "productId");
-            int quantity = parseRequiredInt(payload, "quantity");
-            if (quantity <= 0) {
-                throw new IllegalArgumentException("Quantity must be greater than 0");
-            }
-            CartDTO cartDTO = cartService.addItemToCart(currentUser.getId(), productId, quantity);
+            CartDTO cartDTO = cartService.addItemToCart(currentUser.getId(), payload.productId(), payload.quantity());
             return ResponseEntity.ok(cartDTO);
-        } catch (Exception e) {
+        } catch (IllegalArgumentException e) {
             Map<String, Object> response = new HashMap<>();
             response.put("success", false);
             response.put("message", e.getMessage());
@@ -57,14 +56,13 @@ public class CartController {
 
     @PutMapping("/{itemId}")
     public ResponseEntity<?> updateItemQuantity(@AuthenticationPrincipal UserPrincipal currentUser,
-                                                @PathVariable Long itemId,
-                                                @RequestBody Map<String, Object> payload) {
+                                                @PathVariable @Positive Long itemId,
+                                                @Valid @RequestBody QuantityRequest payload) {
         try {
             requireAuthenticatedUser(currentUser);
-            int quantity = parseRequiredInt(payload, "quantity");
-            CartDTO cartDTO = cartService.updateItemQuantity(currentUser.getId(), itemId, quantity);
+            CartDTO cartDTO = cartService.updateItemQuantity(currentUser.getId(), itemId, payload.quantity());
             return ResponseEntity.ok(cartDTO);
-        } catch (Exception e) {
+        } catch (IllegalArgumentException e) {
             Map<String, Object> response = new HashMap<>();
             response.put("success", false);
             response.put("message", e.getMessage());
@@ -74,12 +72,12 @@ public class CartController {
 
     @DeleteMapping("/{itemId}")
     public ResponseEntity<?> removeItemFromCart(@AuthenticationPrincipal UserPrincipal currentUser,
-                                                @PathVariable Long itemId) {
+                                                @PathVariable @Positive Long itemId) {
         try {
             requireAuthenticatedUser(currentUser);
             CartDTO cartDTO = cartService.removeItemFromCart(currentUser.getId(), itemId);
             return ResponseEntity.ok(cartDTO);
-        } catch (Exception e) {
+        } catch (IllegalArgumentException e) {
             Map<String, Object> response = new HashMap<>();
             response.put("success", false);
             response.put("message", e.getMessage());
@@ -96,7 +94,7 @@ public class CartController {
             response.put("success", true);
             response.put("message", "Cart cleared successfully");
             return ResponseEntity.ok(response);
-        } catch (Exception e) {
+        } catch (IllegalArgumentException e) {
             Map<String, Object> response = new HashMap<>();
             response.put("success", false);
             response.put("message", e.getMessage());
@@ -110,20 +108,4 @@ public class CartController {
         }
     }
 
-    private Long parseRequiredLong(Map<String, Object> payload, String fieldName) {
-        Object value = getRequiredPayloadValue(payload, fieldName);
-        return Long.valueOf(value.toString());
-    }
-
-    private int parseRequiredInt(Map<String, Object> payload, String fieldName) {
-        Object value = getRequiredPayloadValue(payload, fieldName);
-        return Integer.parseInt(value.toString());
-    }
-
-    private Object getRequiredPayloadValue(Map<String, Object> payload, String fieldName) {
-        if (payload == null || payload.get(fieldName) == null) {
-            throw new IllegalArgumentException(fieldName + " is required");
-        }
-        return payload.get(fieldName);
-    }
 }
