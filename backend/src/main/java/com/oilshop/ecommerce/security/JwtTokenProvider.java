@@ -3,22 +3,17 @@ package com.oilshop.ecommerce.security;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
-import io.jsonwebtoken.security.SignatureException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Component;
 
 import java.security.Key;
 import java.util.Date;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Component
 public class JwtTokenProvider {
-    private static final Logger logger = LoggerFactory.getLogger(JwtTokenProvider.class);
-
     private final Key signingKey;
     private final long jwtExpirationInMs;
 
@@ -34,14 +29,13 @@ public class JwtTokenProvider {
         } catch (RuntimeException ex) {
             throw new IllegalArgumentException("APP_JWT_SECRET must be Base64-encoded and at least 32 bytes");
         }
-        if (jwtExpirationInMs <= 0) {
-            throw new IllegalArgumentException("JWT expiration must be positive");
+        if (jwtExpirationInMs <= 0 || jwtExpirationInMs > 900000) {
+            throw new IllegalArgumentException("JWT expiration must be between 1 and 900000 milliseconds");
         }
         this.jwtExpirationInMs = jwtExpirationInMs;
     }
 
-    public String generateToken(Authentication authentication) {
-        UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
+    public String generateToken(UserPrincipal userPrincipal, String sessionId) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + jwtExpirationInMs);
 
@@ -51,6 +45,7 @@ public class JwtTokenProvider {
 
         return Jwts.builder()
                 .setSubject(Long.toString(userPrincipal.getId()))
+                .claim("sid", sessionId)
                 .claim("email", userPrincipal.getEmail())
                 .claim("roles", roles)
                 .claim("name", userPrincipal.getName())
@@ -60,31 +55,20 @@ public class JwtTokenProvider {
                 .compact();
     }
 
-    public Long getUserIdFromJWT(String token) {
+    public record AccessIdentity(Long userId, String sessionId) {}
+
+    public AccessIdentity parseAccessToken(String token) {
         Claims claims = Jwts.parserBuilder()
                 .setSigningKey(signingKey)
                 .build()
                 .parseClaimsJws(token)
                 .getBody();
-
-        return Long.parseLong(claims.getSubject());
-    }
-
-    public boolean validateToken(String authToken) {
-        try {
-            Jwts.parserBuilder().setSigningKey(signingKey).build().parseClaimsJws(authToken);
-            return true;
-        } catch (SignatureException ex) {
-            logger.error("Invalid JWT signature");
-        } catch (MalformedJwtException ex) {
-            logger.error("Invalid JWT token");
-        } catch (ExpiredJwtException ex) {
-            logger.error("Expired JWT token");
-        } catch (UnsupportedJwtException ex) {
-            logger.error("Unsupported JWT token");
-        } catch (IllegalArgumentException ex) {
-            logger.error("JWT claims string is empty.");
+        String sessionId = claims.get("sid", String.class);
+        if (sessionId == null) {
+            throw new IllegalArgumentException("Session required");
         }
-        return false;
+        UUID.fromString(sessionId);
+        return new AccessIdentity(Long.parseLong(claims.getSubject()), sessionId);
     }
 }
+

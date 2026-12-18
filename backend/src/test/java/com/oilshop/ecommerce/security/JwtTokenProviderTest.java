@@ -6,7 +6,8 @@ import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Encoders;
 import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import io.jsonwebtoken.JwtException;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -26,13 +27,13 @@ class JwtTokenProviderTest {
         user.setId(42L);
         UserPrincipal principal = UserPrincipal.create(user);
 
-        String token = provider.generateToken(
-                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
+        String sessionId = UUID.randomUUID().toString();
+        String token = provider.generateToken(principal, sessionId);
 
-        assertTrue(provider.validateToken(token));
-        assertEquals(42L, provider.getUserIdFromJWT(token));
+        assertEquals(42L, provider.parseAccessToken(token).userId());
+        assertEquals(sessionId, provider.parseAccessToken(token).sessionId());
         JwtTokenProvider otherProvider = new JwtTokenProvider(
                 Encoders.BASE64.encode(Keys.secretKeyFor(SignatureAlgorithm.HS256).getEncoded()), 60000);
-        assertFalse(otherProvider.validateToken(token));
+        assertThrows(JwtException.class, () -> otherProvider.parseAccessToken(token));
     }
 }

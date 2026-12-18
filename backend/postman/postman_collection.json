@@ -224,8 +224,8 @@
 							"listen": "test",
 							"script": {
 								"exec": [
-									"pm.test(\"Status code is 403 Forbidden\", function () {",
-									"    pm.response.to.have.status(403);",
+									"pm.test(\"Status code is 401 Forbidden\", function () {",
+									"    pm.response.to.have.status(401);",
 									"});"
 								],
 								"type": "text/javascript"
@@ -404,8 +404,8 @@
 							"listen": "test",
 							"script": {
 								"exec": [
-									"pm.test(\"Status code is 403 Forbidden\", function () {",
-									"    pm.response.to.have.status(403);",
+									"pm.test(\"Status code is 401 Forbidden\", function () {",
+									"    pm.response.to.have.status(401);",
 									"});"
 								],
 								"type": "text/javascript"
