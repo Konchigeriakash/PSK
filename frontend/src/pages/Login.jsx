@@ -52,11 +52,6 @@ const Login = () => {
     }
   };
 
-  const fillDemo = (demoEmail, demoPassword) => {
-    setEmail(demoEmail);
-    setPassword(demoPassword);
-  };
-
   return (
     <div className="psk-container py-10 md:py-16">
       <div className="grid grid-cols-1 lg:grid-cols-12 rounded-2xl border border-border bg-surface overflow-hidden shadow-md">
@@ -75,30 +70,6 @@ const Login = () => {
               <p className="text-sm text-[#cbb9a1] leading-relaxed">
                 Sign in to manage your cart, track deliveries, or access the store administration console.
               </p>
-            </div>
-          </div>
-
-          <div className="relative z-10 mt-8 rounded-xl border border-[#3b2c1d] bg-[#221910]/90 p-4 space-y-2.5">
-            <p className="font-code text-xs uppercase tracking-wider text-[#d49b28]">
-              Quick Demo Fill
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => fillDemo('john@gmail.com', 'password123')}
-                className="rounded-md border border-[#493726] bg-[#19120b] px-3 py-2 text-left text-xs hover:border-[#d49b28] transition-colors cursor-pointer"
-              >
-                <span className="block font-semibold text-[#fdf9f2]">Customer</span>
-                <span className="font-code text-[11px] text-[#b39d82]">john@gmail.com</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => fillDemo('admin@oilshop.com', 'adminpassword')}
-                className="rounded-md border border-[#493726] bg-[#19120b] px-3 py-2 text-left text-xs hover:border-[#d49b28] transition-colors cursor-pointer"
-              >
-                <span className="block font-semibold text-[#fdf9f2]">Admin</span>
-                <span className="font-code text-[11px] text-[#b39d82]">admin@oilshop.com</span>
-              </button>
             </div>
           </div>
         </div>

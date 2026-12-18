@@ -42,7 +42,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"email\": \"john@gmail.com\",\n  \"password\": \"password123\"\n}"
+							"raw": "{\n  \"email\": \"{{CUSTOMER_EMAIL}}\",\n  \"password\": \"{{CUSTOMER_PASSWORD}}\"\n}"
 						},
 						"url": {
 							"raw": "http://localhost:8081/api/auth/login",
@@ -93,7 +93,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"email\": \"admin@oilshop.com\",\n  \"password\": \"adminpassword\"\n}"
+							"raw": "{\n  \"email\": \"{{ADMIN_EMAIL}}\",\n  \"password\": \"{{ADMIN_PASSWORD}}\"\n}"
 						},
 						"url": {
 							"raw": "http://localhost:8081/api/auth/login",
@@ -151,7 +151,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"name\": \"Sarah Connor\",\n  \"email\": \"{{SIGNUP_EMAIL}}\",\n  \"password\": \"sarah123\",\n  \"phone\": \"919876543299\"\n}"
+							"raw": "{\n  \"name\": \"Sarah Connor\",\n  \"email\": \"{{SIGNUP_EMAIL}}\",\n  \"password\": \"local-fixture-password-2026\",\n  \"phone\": \"919876543299\"\n}"
 						},
 						"url": {
 							"raw": "http://localhost:8081/api/auth/signup",
@@ -199,7 +199,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"name\": \"John Duplicate\",\n  \"email\": \"john@gmail.com\",\n  \"password\": \"password123\",\n  \"phone\": \"919876543211\"\n}"
+							"raw": "{\n  \"name\": \"John Duplicate\",\n  \"email\": \"{{CUSTOMER_EMAIL}}\",\n  \"password\": \"local-fixture-password-2026\",\n  \"phone\": \"919876543211\"\n}"
 						},
 						"url": {
 							"raw": "http://localhost:8081/api/auth/signup",
@@ -242,7 +242,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"email\": \"john@gmail.com\",\n  \"password\": \"wrongpassword\"\n}"
+							"raw": "{\n  \"email\": \"{{CUSTOMER_EMAIL}}\",\n  \"password\": \"wrongpassword\"\n}"
 						},
 						"url": {
 							"raw": "http://localhost:8081/api/auth/login",
@@ -1331,6 +1331,28 @@
 					"response": []
 				}
 			]
+		}
+	],
+	"variable": [
+		{
+			"key": "ADMIN_EMAIL",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "ADMIN_PASSWORD",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "CUSTOMER_EMAIL",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "CUSTOMER_PASSWORD",
+			"value": "",
+			"type": "string"
 		}
 	]
 }

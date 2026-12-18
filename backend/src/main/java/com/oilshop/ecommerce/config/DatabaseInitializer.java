@@ -5,11 +5,16 @@ import com.oilshop.ecommerce.model.Role;
 import com.oilshop.ecommerce.model.User;
 import com.oilshop.ecommerce.repository.ProductRepository;
 import com.oilshop.ecommerce.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
 
 @Component
 public class DatabaseInitializer implements CommandLineRunner {
@@ -17,40 +22,43 @@ public class DatabaseInitializer implements CommandLineRunner {
     private final UserRepository userRepository;
     private final ProductRepository productRepository;
     private final PasswordEncoder passwordEncoder;
+    private final String adminEmail;
+    private final String adminPassword;
+    private final String customerEmail;
+    private final String customerPassword;
+    private final String storeNumber;
 
-    public DatabaseInitializer(UserRepository userRepository, ProductRepository productRepository, PasswordEncoder passwordEncoder) {
+    public DatabaseInitializer(
+            UserRepository userRepository,
+            ProductRepository productRepository,
+            PasswordEncoder passwordEncoder,
+            @Value("${app.bootstrap.admin-email}") String adminEmail,
+            @Value("${app.bootstrap.admin-password}") String adminPassword,
+            @Value("${app.bootstrap.customer-email}") String customerEmail,
+            @Value("${app.bootstrap.customer-password}") String customerPassword,
+            @Value("${app.whatsapp.store-number}") String storeNumber
+    ) {
         this.userRepository = userRepository;
         this.productRepository = productRepository;
         this.passwordEncoder = passwordEncoder;
+        this.adminEmail = adminEmail;
+        this.adminPassword = adminPassword;
+        this.customerEmail = customerEmail;
+        this.customerPassword = customerPassword;
+        this.storeNumber = storeNumber;
     }
 
     @Override
-    public void run(String... args) throws Exception {
-        // Initialize default Admin user if none exists
-        if (userRepository.findByEmail("admin@oilshop.com").isEmpty()) {
-            User admin = new User(
-                    "Admin Store",
-                    "admin@oilshop.com",
-                    passwordEncoder.encode("adminpassword"),
-                    Role.ADMIN,
-                    "919663136842"
-            );
-            userRepository.save(admin);
-            System.out.println("Default ADMIN user created: admin@oilshop.com / adminpassword");
+    @Transactional
+    public void run(String... args) {
+        validateCredentials(adminEmail, adminPassword);
+        validateCredentials(customerEmail, customerPassword);
+        if (adminEmail != null && customerEmail != null && !adminEmail.isBlank()
+                && adminEmail.trim().equalsIgnoreCase(customerEmail.trim())) {
+            throw new IllegalArgumentException("Bootstrap accounts must use distinct email addresses");
         }
-
-        // Initialize default Customer user if none exists
-        if (userRepository.findByEmail("john@gmail.com").isEmpty()) {
-            User customer = new User(
-                    "John Doe",
-                    "john@gmail.com",
-                    passwordEncoder.encode("password123"),
-                    Role.CUSTOMER,
-                    "919876543211"
-            );
-            userRepository.save(customer);
-            System.out.println("Default CUSTOMER user created: john@gmail.com / password123");
-        }
+        seedAccount("Store Admin", adminEmail, adminPassword, Role.ADMIN, storeNumber);
+        seedAccount("Demo Customer", customerEmail, customerPassword, Role.CUSTOMER, null);
 
         // Initialize default cold pressed oil products if none exist
         if (productRepository.count() == 0) {
@@ -101,5 +109,35 @@ public class DatabaseInitializer implements CommandLineRunner {
             productRepository.saveAll(Arrays.asList(groundnut, coconut, sesame, mustard));
             System.out.println("Default Cold-Pressed Oil products seeded in inventory.");
         }
+    }
+
+    private void validateCredentials(String email, String password) {
+        boolean emailProvided = email != null && !email.isBlank();
+        boolean passwordProvided = password != null && !password.isBlank();
+        if (!emailProvided && !passwordProvided) {
+            return;
+        }
+        if (!emailProvided || !passwordProvided) {
+            throw new IllegalArgumentException("Bootstrap accounts require both email and password");
+        }
+        int passwordBytes = password.getBytes(StandardCharsets.UTF_8).length;
+        if (password.length() < 12 || passwordBytes > 72) {
+            throw new IllegalArgumentException("Bootstrap account passwords must be at least 12 characters and at most 72 UTF-8 bytes");
+        }
+    }
+
+    private void seedAccount(String name, String email, String password, Role role, String phone) {
+        if (email == null || email.isBlank()) {
+            return;
+        }
+        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        List<User> existing = userRepository.findAllByEmailIgnoreCase(normalizedEmail);
+        if (!existing.isEmpty()) {
+            if (existing.size() != 1 || existing.get(0).getRole() != role) {
+                throw new IllegalStateException("Bootstrap account email belongs to a different role");
+            }
+            return;
+        }
+        userRepository.save(new User(name, normalizedEmail, passwordEncoder.encode(password), role, phone));
     }
 }
