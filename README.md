@@ -111,6 +111,17 @@ Configure backend secrets on the server and never place them in frontend environ
 
 ## Development checks
 
+The backend characterization tests run against a **disposable PostgreSQL 16 database** on localhost port 55432. They exercise the Spring MVC endpoints, security filters and JPA persistence. No production database is used.
+
+Start the dedicated test database with Docker:
+
+```bash
+docker run --rm -d --name psk-characterization-db -p 127.0.0.1:55432:5432 -e POSTGRES_DB=psk_characterization -e POSTGRES_USER=psk_test -e POSTGRES_PASSWORD=psk-test-only postgres:16
+docker exec psk-characterization-db pg_isready -U psk_test -d psk_characterization
+```
+
+Wait for it to report that it accepts connections, then run:
+
 ```bash
 # Backend (from backend/)
 mvn test
@@ -121,6 +132,8 @@ npm run build
 ```
 
 GitHub Actions verifies the Maven build and runs frontend lint and production build checks.
+
+After testing, stop the disposable database with `docker stop psk-characterization-db`. GitHub Actions provisions the same isolated database automatically.
 
 Import [the Postman collection](backend/postman/postman_collection.json) and target the local API to exercise authentication, product, cart, order, and admin routes. A previous saved Newman run recorded 50 assertions with no failures.
 
