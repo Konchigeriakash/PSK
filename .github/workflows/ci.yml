@@ -12,6 +12,20 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: psk_characterization
+          POSTGRES_USER: psk_test
+          POSTGRES_PASSWORD: psk-test-only
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd 'pg_isready -U psk_test -d psk_characterization'
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: backend
