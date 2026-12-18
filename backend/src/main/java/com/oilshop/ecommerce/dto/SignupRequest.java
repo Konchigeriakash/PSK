@@ -18,7 +18,7 @@ public class SignupRequest {
 
     private String phone;
 
-    private String role; // Standard is CUSTOMER, can accept ADMIN for local configuration
+    private String role; // Legacy client field; public registration always creates customers
 
     public SignupRequest() {}
 
