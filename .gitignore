@@ -1,0 +1,22 @@
+# Java / Maven
+backend/target/
+*.class
+
+# Frontend / Node
+node_modules/
+dist/
+coverage/
+
+# Local environment and IDE
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Generated API reports (collection stays tracked)
+backend/postman/report.html
+backend/postman/report.json
