@@ -13,7 +13,7 @@ A full-stack storefront built for **Parvati Shankar Cold Pressed Edible Oil Unit
 | Frontend | React 19, Vite 8, Tailwind CSS, React Router, Axios, Motion, Astryx |
 | Backend | Java 17, Spring Boot 3.2, Spring Web, Spring Data JPA, Spring Security |
 | Data | PostgreSQL (Neon in the hosted setup) |
-| Authentication | JWT, BCrypt password hashing, customer and admin roles |
+| Authentication | Short-lived JWT, BCrypt password hashing, revocable HttpOnly browser sessions, customer/admin roles |
 | Deployment | Vercel frontend, Render Docker service, Neon PostgreSQL |
 
 ## What you can explore
@@ -64,7 +64,7 @@ Prerequisites: JDK 17, Maven 3.9, Node.js 22.12 or newer, and PostgreSQL.
    CREATE DATABASE cold_pressed_oil_db;
    ```
 
-3. Set your local database credentials and a unique Base64-encoded JWT signing key (at least 32 random bytes) in environment variables. See the configuration table below. From one terminal, run:
+3. Set your local database credentials and a unique Base64-encoded JWT signing key (at least 32 random bytes) in environment variables. For local HTTP development set `APP_AUTH_COOKIE_SECURE=false`. See the configuration table below. From one terminal, run:
 
    ```bash
    cd backend
@@ -90,11 +90,27 @@ Use a local database for demo accounts, checkout testing and administrative acti
 | `SPRING_DATASOURCE_URL` | JDBC URL, e.g. `jdbc:postgresql://localhost:5432/cold_pressed_oil_db` |
 | `SPRING_DATASOURCE_USERNAME` | Your PostgreSQL user |
 | `SPRING_DATASOURCE_PASSWORD` | Your PostgreSQL password |
-| `APP_JWT_SECRET` | Unique Base64 signing key |
+| `APP_JWT_SECRET` | Required unique Base64 signing key (at least 32 bytes) |
+| `APP_JWT_EXPIRATION_MS` | Access-token lifetime, maximum 900000 ms (15 minutes) |
+| `APP_AUTH_SESSION_DAYS` | Absolute browser session lifetime, default 7 days |
+| `APP_AUTH_COOKIE_SECURE` | True for HTTPS hosting; false only for local HTTP |
+| `APP_AUTH_COOKIE_SAME_SITE` | Lax for same-site development/hosting; None requires Secure and verified cross-site cookie support |
+| `APP_CORS_ALLOWED_ORIGINS` | Explicit comma-separated frontend origins |
+| `APP_RATE_LIMIT_AUTH_MAX` | Login/signup attempts per address in 15 minutes |
+| `APP_RATE_LIMIT_WRITE_MAX` | Writes per authenticated user or address per minute |
+| `APP_RATE_LIMIT_MAX_BODY_BYTES` | Maximum write request size; defaults to 65536 |
+| `APP_BOOTSTRAP_ADMIN_EMAIL` / `APP_BOOTSTRAP_ADMIN_PASSWORD` | Optional initial administrator; set both or neither |
+| `APP_BOOTSTRAP_CUSTOMER_EMAIL` / `APP_BOOTSTRAP_CUSTOMER_PASSWORD` | Optional local integration/demo account; set both or neither |
 | `APP_WHATSAPP_STORE_NUMBER` | Store number in international format |
 | `VITE_API_URL` | Backend origin, default `http://localhost:8081` |
 
-Configure backend secrets on the server and never place them in frontend environment variables or commit them. Configure production credentials independently of local test accounts.
+Use [.env.example](.env.example) as an environment-variable reference (Spring Boot does not automatically load that file). Configure backend secrets on the server and never put them in frontend environment variables. New customer passwords and bootstrap passwords must contain at least 12 characters and no more than 72 UTF-8 bytes. Bootstrap creates only explicitly configured accounts and leaves existing accounts untouched.
+
+### Browser authentication
+
+Login returns the same bearer JWT response while establishing an HttpOnly browser-session cookie. The access token stays in JavaScript memory and expires in 15 minutes or less. The random session secret is stored only as a SHA-256 hash in PostgreSQL and has an absolute expiry. Refresh obtains a new access JWT using the cookie, and logout revokes the server-side session. Every protected request checks that the session remains active.
+
+For a deployment using separate frontend/API sites, configure the exact allowed origin and choose a cookie configuration that works on the actual hosting domains. Prefer a same-origin reverse proxy where browsers restrict third-party cookies. Cross-site cookies require Secure and SameSite=None. Verify login, reload, refresh and logout in the hosted browser setup before releasing.
 
 ## API overview
 
@@ -135,10 +151,10 @@ GitHub Actions verifies the Maven build and runs frontend lint and production bu
 
 After testing, stop the disposable database with `docker stop psk-characterization-db`. GitHub Actions provisions the same isolated database automatically.
 
-Import [the Postman collection](backend/postman/postman_collection.json) and target the local API to exercise authentication, product, cart, order, and admin routes. A previous saved Newman run recorded 50 assertions with no failures.
+Import [the Postman collection](backend/postman/postman_collection.json), set the four ADMIN/CUSTOMER email and password variables to your local seeded accounts, and target the local API to exercise authentication, product, cart, order, and admin routes. A previous saved Newman run recorded 50 assertions with no failures.
 
 ## Deployment
 
-The frontend is configured for Vercel, the backend for Render using [backend/Dockerfile](backend/Dockerfile), and PostgreSQL for Neon. Production credentials are supplied through hosting environment variables. The [frontend README](frontend/README.md) covers the storefront components and design implementation.
+The frontend is configured for Vercel, the backend for Render using [backend/Dockerfile](backend/Dockerfile), and PostgreSQL for Neon. Production credentials are supplied through hosting environment variables. Before releasing the account/session changes, provision a unique signing key, review existing admin accounts and rotate credentials where needed, set explicit CORS/cookie settings, and verify the new session table and hosted authentication. The in-memory rate limiter is scoped to one API instance; confirm the deployment's proxy address behavior. The [frontend README](frontend/README.md) covers the storefront components and design implementation.
 
 Built for Parvati Shankar Cold Pressed Edible Oil Unit. All rights reserved unless otherwise specified.

@@ -3,6 +3,9 @@ package com.oilshop.ecommerce.security;
 import com.oilshop.ecommerce.model.Role;
 import com.oilshop.ecommerce.model.User;
 import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.ExpiredJwtException;
+import java.util.Date;
 import io.jsonwebtoken.io.Encoders;
 import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.Test;
@@ -35,5 +38,18 @@ class JwtTokenProviderTest {
         JwtTokenProvider otherProvider = new JwtTokenProvider(
                 Encoders.BASE64.encode(Keys.secretKeyFor(SignatureAlgorithm.HS256).getEncoded()), 60000);
         assertThrows(JwtException.class, () -> otherProvider.parseAccessToken(token));
+    }
+
+    @Test
+    void rejectsExpiredAccessTokens() {
+        java.security.Key key = Keys.secretKeyFor(SignatureAlgorithm.HS256);
+        JwtTokenProvider provider = new JwtTokenProvider(Encoders.BASE64.encode(key.getEncoded()), 60000);
+        String expired = Jwts.builder()
+                .setSubject("42")
+                .claim("sid", UUID.randomUUID().toString())
+                .setExpiration(new Date(System.currentTimeMillis() - 1000))
+                .signWith(key, SignatureAlgorithm.HS256)
+                .compact();
+        assertThrows(ExpiredJwtException.class, () -> provider.parseAccessToken(expired));
     }
 }

@@ -24,6 +24,8 @@ if errorlevel 1 (
     exit /b 1
 )
 
+if not defined APP_AUTH_COOKIE_SECURE set APP_AUTH_COOKIE_SECURE=false
+
 if not defined APP_JWT_SECRET (
     echo [ERROR] Set APP_JWT_SECRET to a unique Base64-encoded key before running this launcher.
     echo See README.md for local configuration.
