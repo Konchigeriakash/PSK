@@ -11,6 +11,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.net.URI;
+
 @Service
 public class ProductService {
 
@@ -113,7 +115,7 @@ public class ProductService {
         if (isBlank(productDTO.getDescription())) {
             throw new IllegalArgumentException("Product description is required");
         }
-        if (productDTO.getPricePerUnit() == null || productDTO.getPricePerUnit() <= 0) {
+        if (productDTO.getPricePerUnit() == null || !Double.isFinite(productDTO.getPricePerUnit()) || productDTO.getPricePerUnit() <= 0) {
             throw new IllegalArgumentException("Price per unit must be greater than 0");
         }
         if (isBlank(productDTO.getUnit())) {
@@ -122,11 +124,22 @@ public class ProductService {
         if (productDTO.getStockQuantity() == null || productDTO.getStockQuantity() < 0) {
             throw new IllegalArgumentException("Stock quantity cannot be negative");
         }
-        if (isBlank(productDTO.getImageUrl())) {
-            throw new IllegalArgumentException("Product image URL is required");
+        if (!validImageUrl(productDTO.getImageUrl())) {
+            throw new IllegalArgumentException("Product image URL must be a valid HTTP(S) URL");
         }
         if (isBlank(productDTO.getCategory())) {
             throw new IllegalArgumentException("Product category is required");
+        }
+    }
+
+    private boolean validImageUrl(String value) {
+        if (isBlank(value)) return false;
+        try {
+            URI uri = URI.create(value);
+            return ("http".equals(uri.getScheme()) || "https".equals(uri.getScheme()))
+                    && uri.getHost() != null && uri.getUserInfo() == null;
+        } catch (IllegalArgumentException ex) {
+            return false;
         }
     }
 

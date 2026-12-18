@@ -1,6 +1,7 @@
 package com.oilshop.ecommerce.config;
 
 import com.oilshop.ecommerce.security.JwtAuthenticationFilter;
+import com.oilshop.ecommerce.security.RequestLimitFilter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -27,10 +28,15 @@ import java.util.List;
 public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final List<String> allowedOrigins;
+    private final RequestLimitFilter requestLimits;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
-                          @Value("${app.cors.allowed-origins}") String origins) {
+                          @Value("${app.cors.allowed-origins}") String origins,
+                          @Value("${app.rate-limit.auth-max}") int authLimit,
+                          @Value("${app.rate-limit.write-max}") int writeLimit,
+                          @Value("${app.rate-limit.max-body-bytes}") int maxBodyBytes) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.requestLimits = new RequestLimitFilter(authLimit, writeLimit, maxBodyBytes);
         this.allowedOrigins = Arrays.stream(origins.split(","))
                 .map(String::trim).filter(origin -> !origin.isEmpty()).toList();
         if (allowedOrigins.isEmpty() || allowedOrigins.stream().anyMatch(origin -> !validOrigin(origin))) {
@@ -82,6 +88,7 @@ public class SecurityConfig {
             );
 
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+        http.addFilterAfter(requestLimits, JwtAuthenticationFilter.class);
         return http.build();
     }
 

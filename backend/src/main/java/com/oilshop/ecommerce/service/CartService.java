@@ -60,6 +60,7 @@ public class CartService {
 
     @Transactional
     public CartDTO addItemToCart(Long userId, Long productId, int quantity) {
+        if (quantity <= 0) throw new IllegalArgumentException("Quantity must be positive");
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + productId));
 
@@ -78,7 +79,11 @@ public class CartService {
 
         if (existingItem.isPresent()) {
             CartItem item = existingItem.get();
-            int newQuantity = item.getQuantity() + quantity;
+            long combinedQuantity = (long) item.getQuantity() + quantity;
+            if (combinedQuantity > Integer.MAX_VALUE) {
+                throw new IllegalArgumentException("Requested quantity is too large");
+            }
+            int newQuantity = (int) combinedQuantity;
             if (product.getStockQuantity() < newQuantity) {
                 throw new IllegalArgumentException("Total requested quantity exceeds available stock (" + product.getStockQuantity() + ")");
             }
@@ -96,7 +101,8 @@ public class CartService {
 
     @Transactional
     public CartDTO updateItemQuantity(Long userId, Long itemId, int quantity) {
-        if (quantity <= 0) {
+        if (quantity < 0) throw new IllegalArgumentException("Quantity cannot be negative");
+        if (quantity == 0) {
             return removeItemFromCart(userId, itemId);
         }
 

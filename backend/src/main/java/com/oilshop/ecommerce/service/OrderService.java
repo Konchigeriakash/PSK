@@ -54,6 +54,11 @@ public class OrderService {
         String pMode = orderRequest.getPaymentMode();
         if (pMode == null || pMode.trim().isEmpty()) {
             pMode = "COD";
+        } else {
+            pMode = pMode.trim();
+            if (!pMode.equals("COD") && !pMode.equals("RAZORPAY")) {
+                throw new IllegalArgumentException("Unsupported payment mode");
+            }
         }
 
         Order order = new Order(user, totalAmount, orderRequest.getDeliveryAddress(), orderRequest.getPhone(), pMode);
@@ -133,9 +138,12 @@ public class OrderService {
     }
 
     @Transactional
-    public OrderResponse markWhatsappSent(Long orderId) {
+    public OrderResponse markWhatsappSent(Long orderId, Long userId) {
         Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new IllegalArgumentException("Order not found"));
+                .orElseThrow(() -> new SecurityException("Unauthorized access to this order"));
+        if (order.getUser() == null || !order.getUser().getId().equals(userId)) {
+            throw new SecurityException("Unauthorized access to this order");
+        }
         order.setWhatsappSent(true);
         return convertToResponse(orderRepository.save(order));
     }
