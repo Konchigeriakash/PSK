@@ -49,6 +49,16 @@ The API applies Spring Security to authenticated requests and admin endpoints. T
 
 ## Run locally
 
+With Docker Desktop or Docker Engine plus Compose v2, start the full local demo from the repository root.
+
+```bash
+docker compose up --build --wait
+```
+
+Open [http://localhost:5173](http://localhost:5173). The bundled local demo includes a customer and an administrator. See [local demo credentials and deployment instructions](docs/DEPLOYMENT.md).
+
+### Manual development setup
+
 Prerequisites: JDK 17, Maven 3.9, Node.js 22.12 or newer, and PostgreSQL.
 
 1. Clone the repository.
@@ -140,20 +150,24 @@ Wait for it to report that it accepts connections, then run:
 
 ```bash
 # Backend (from backend/)
-mvn test
+mvn verify
 
 # Frontend (from frontend/)
 npm run lint
+npm run typecheck
+npm test
 npm run build
 ```
 
-GitHub Actions verifies the Maven build and runs frontend lint and production build checks.
+GitHub Actions runs these checks and verifies the Docker Compose stack through an HTTP smoke test on every push and pull request to main.
 
 After testing, stop the disposable database with `docker stop psk-characterization-db`. GitHub Actions provisions the same isolated database automatically.
 
 Import [the Postman collection](backend/postman/postman_collection.json), set the four ADMIN/CUSTOMER email and password variables to your local seeded accounts, and target the local API to exercise authentication, product, cart, order, and admin routes. A previous saved Newman run recorded 50 assertions with no failures.
 
 ## Deployment
+
+See [deployment guide](docs/DEPLOYMENT.md) for an isolated free-tier portfolio demo, configuration and verification steps.
 
 The frontend is configured for Vercel, the backend for Render using [backend/Dockerfile](backend/Dockerfile), and PostgreSQL for Neon. Production credentials are supplied through hosting environment variables. Before releasing the account/session changes, provision a unique signing key, review existing admin accounts and rotate credentials where needed, set explicit CORS/cookie settings, and verify the new session table and hosted authentication. The in-memory rate limiter is scoped to one API instance; confirm the deployment's proxy address behavior. The [frontend README](frontend/README.md) covers the storefront components and design implementation.
 
