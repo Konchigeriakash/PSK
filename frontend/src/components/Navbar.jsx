@@ -46,8 +46,12 @@ const Navbar = () => {
     return () => window.removeEventListener('scroll', onScroll);
   }, [isHomePage]);
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    const result = await logout();
+    if (!result.success) {
+      window.alert(result.message);
+      return;
+    }
     setMobileMenuOpen(false);
     navigate('/login');
   };

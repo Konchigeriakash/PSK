@@ -1,15 +1,17 @@
 package com.oilshop.ecommerce.dto;
 
+import java.math.BigDecimal;
+
 import java.util.List;
 
 public class CartDTO {
     private Long id;
     private List<CartItemDTO> items;
-    private Double totalAmount;
+    private BigDecimal totalAmount;
 
     public CartDTO() {}
 
-    public CartDTO(Long id, List<CartItemDTO> items, Double totalAmount) {
+    public CartDTO(Long id, List<CartItemDTO> items, BigDecimal totalAmount) {
         this.id = id;
         this.items = items;
         this.totalAmount = totalAmount;
@@ -19,6 +21,6 @@ public class CartDTO {
     public void setId(Long id) { this.id = id; }
     public List<CartItemDTO> getItems() { return items; }
     public void setItems(List<CartItemDTO> items) { this.items = items; }
-    public Double getTotalAmount() { return totalAmount; }
-    public void setTotalAmount(Double totalAmount) { this.totalAmount = totalAmount; }
+    public BigDecimal getTotalAmount() { return totalAmount; }
+    public void setTotalAmount(BigDecimal totalAmount) { this.totalAmount = totalAmount; }
 }

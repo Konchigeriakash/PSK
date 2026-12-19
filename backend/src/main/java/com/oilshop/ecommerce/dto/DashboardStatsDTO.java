@@ -1,9 +1,11 @@
 package com.oilshop.ecommerce.dto;
 
+import java.math.BigDecimal;
+
 import java.util.List;
 
 public class DashboardStatsDTO {
-    private Double totalRevenue;
+    private BigDecimal totalRevenue;
     private Long totalOrders;
     private Long pendingOrdersCount;
     private List<ProductDTO> lowStockProducts;
@@ -28,7 +30,7 @@ public class DashboardStatsDTO {
 
     public DashboardStatsDTO() {}
 
-    public DashboardStatsDTO(Double totalRevenue, Long totalOrders, Long pendingOrdersCount, List<ProductDTO> lowStockProducts, List<TopSellingProduct> topSellingProducts) {
+    public DashboardStatsDTO(BigDecimal totalRevenue, Long totalOrders, Long pendingOrdersCount, List<ProductDTO> lowStockProducts, List<TopSellingProduct> topSellingProducts) {
         this.totalRevenue = totalRevenue;
         this.totalOrders = totalOrders;
         this.pendingOrdersCount = pendingOrdersCount;
@@ -37,8 +39,8 @@ public class DashboardStatsDTO {
     }
 
     // Getters and Setters
-    public Double getTotalRevenue() { return totalRevenue; }
-    public void setTotalRevenue(Double totalRevenue) { this.totalRevenue = totalRevenue; }
+    public BigDecimal getTotalRevenue() { return totalRevenue; }
+    public void setTotalRevenue(BigDecimal totalRevenue) { this.totalRevenue = totalRevenue; }
     public Long getTotalOrders() { return totalOrders; }
     public void setTotalOrders(Long totalOrders) { this.totalOrders = totalOrders; }
     public Long getPendingOrdersCount() { return pendingOrdersCount; }

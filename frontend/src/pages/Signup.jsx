@@ -29,8 +29,8 @@ const Signup = () => {
     e.preventDefault();
     setErrorMsg('');
 
-    if (password.length < 6) {
-      setErrorMsg('Password must be at least 6 characters.');
+    if (password.length < 12) {
+      setErrorMsg('Password must be at least 12 characters.');
       return;
     }
 
@@ -121,7 +121,7 @@ const Signup = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="password">Password (min. 6 characters)</Label>
+                  <Label htmlFor="password">Password (min. 12 characters)</Label>
                   <Input
                     type="password"
                     id="password"

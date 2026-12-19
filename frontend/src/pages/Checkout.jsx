@@ -1,7 +1,8 @@
-import React, { useState, useContext } from 'react';
+import React, { useState, useContext, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, MessageCircle, AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react';
 import API from '@/services/api';
+import { checkoutAttemptFor } from '@/lib/orderRules';
 import { CartContext } from '@/context/CartContext';
 import { AuthContext } from '@/context/AuthContext';
 import { STORE_INFO, formatINR } from '@/lib/utils';
@@ -23,6 +24,9 @@ const Checkout = () => {
   const [errorMsg, setErrorMsg] = useState('');
   const [placedOrder, setPlacedOrder] = useState(null);
 
+  const checkoutAttempt = useRef(null);
+  const submitting = useRef(false);
+
   const whatsappStoreNumber = STORE_INFO.phoneRaw;
 
   const handleSubmitOrder = async (e) => {
@@ -33,14 +37,22 @@ const Checkout = () => {
       return;
     }
 
+    if (submitting.current) return;
+    const details = { deliveryAddress, phone, paymentMode };
+    checkoutAttempt.current = checkoutAttemptFor(checkoutAttempt.current, details, () => crypto.randomUUID());
+    submitting.current = true;
     setLoading(true);
     try {
-      const response = await API.post('/api/orders', { deliveryAddress, phone, paymentMode });
+      const response = await API.post('/api/orders', details, {
+        headers: { 'Idempotency-Key': checkoutAttempt.current.key },
+      });
+      checkoutAttempt.current = null;
       setPlacedOrder(response.data);
       clearCartState();
     } catch (error) {
       setErrorMsg(error.response?.data?.message || 'Failed to place order. Please try again.');
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   };

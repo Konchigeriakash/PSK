@@ -1,0 +1,9 @@
+# Order and inventory lifecycle
+
+- Checkout accepts an optional `Idempotency-Key` header (1–64 characters, letters, digits, underscore or dash). Send a unique key for each new purchase, and reuse it after an uncertain response. The key is scoped to the authenticated customer and persisted with the order. The same key and delivery details return the existing order even if the cart has been cleared; changing the details returns 409. The checkout screen retains a key during retries on the same mounted page.
+- Admin fulfillment proceeds PLACED → CONFIRMED → PACKED → SHIPPED → DELIVERED. Cancellation is allowed from PLACED, CONFIRMED and PACKED. Repeating the current status is harmless; cancellation restores each product's quantity exactly once in the same transaction. Historical cancelled orders remain terminal and are not retroactively restocked.
+- Inventory history is available to admins at GET /api/admin/products/{id}/inventory?page=0&size=20 and in the admin product history dialog. It records initial stock, admin adjustments, checkout deductions and cancellation restorations. Each entry includes stock before and after, reason, UTC timestamp, and an order ID when applicable. Migration V3 records the current stock as the opening balance on existing installations; earlier historical movements cannot be reconstructed.
+
+The checkout uses the existing customer lock and a database uniqueness constraint. Cancellation locks the order and then product rows in ID order, matching checkout's inventory lock order. Ledger writes use the surrounding transaction so an unsuccessful stock mutation leaves no history entry.
+
+Before upgrading an existing database, stage migrations V2 and V3 following [SCHEMA_MIGRATION.md](SCHEMA_MIGRATION.md). Run the PostgreSQL-backed CI suite for retry, transition, stock restoration, access control and migration coverage.
