@@ -29,15 +29,7 @@ public class OrderController {
     @PostMapping
     public ResponseEntity<?> placeOrder(@AuthenticationPrincipal UserPrincipal currentUser,
                                         @Valid @RequestBody OrderRequest orderRequest) {
-        try {
-            OrderResponse orderResponse = orderService.placeOrder(currentUser.getId(), orderRequest);
-            return ResponseEntity.ok(orderResponse);
-        } catch (IllegalArgumentException e) {
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", false);
-            response.put("message", e.getMessage());
-            return ResponseEntity.badRequest().body(response);
-        }
+        return ResponseEntity.ok(orderService.placeOrder(currentUser.getId(), orderRequest));
     }
 
     @GetMapping("/my")

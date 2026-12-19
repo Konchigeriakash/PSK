@@ -1,5 +1,6 @@
 package com.oilshop.ecommerce.controller;
 
+import com.oilshop.ecommerce.service.BusinessRuleException;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -26,6 +27,11 @@ public class RequestErrorHandler {
             HttpMessageNotReadableException.class, IllegalArgumentException.class})
     public ResponseEntity<Map<String, Object>> invalid() {
         return error(HttpStatus.BAD_REQUEST, "Invalid request");
+    }
+
+    @ExceptionHandler(BusinessRuleException.class)
+    public ResponseEntity<Map<String, Object>> businessRule(BusinessRuleException ex) {
+        return error(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
     @ExceptionHandler(SecurityException.class)

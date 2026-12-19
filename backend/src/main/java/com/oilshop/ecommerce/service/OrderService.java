@@ -37,17 +37,17 @@ public class OrderService {
     @Transactional
     public OrderResponse placeOrder(Long userId, OrderRequest orderRequest) {
         User user = userRepository.findByIdForUpdate(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                .orElseThrow(() -> new BusinessRuleException("User not found"));
 
         // Lock products in ID order before loading cart entities to prevent overselling and lock cycles.
         for (Long productId : cartItemRepository.findProductIdsByUserId(userId)) {
             productRepository.findByIdForUpdate(productId)
-                    .orElseThrow(() -> new IllegalArgumentException("Product not found"));
+                    .orElseThrow(() -> new BusinessRuleException("Product not found"));
         }
 
         List<CartItem> cartItems = cartService.getCartItemsForUser(userId);
         if (cartItems.isEmpty()) {
-            throw new IllegalArgumentException("Cannot place order with an empty cart");
+            throw new BusinessRuleException("Cannot place order with an empty cart");
         }
 
         BigDecimal total = BigDecimal.ZERO;
@@ -56,7 +56,7 @@ public class OrderService {
             Product product = item.getProduct();
             long requested = requestedQuantities.merge(product.getId(), (long) item.getQuantity(), Long::sum);
             if (product.getStockQuantity() < requested) {
-                throw new IllegalArgumentException("Insufficient stock for product: " + product.getName() +
+                throw new BusinessRuleException("Insufficient stock for product: " + product.getName() +
                         " (Available: " + product.getStockQuantity() + ")");
             }
             total = total.add(BigDecimal.valueOf(product.getPricePerUnit())
@@ -70,7 +70,7 @@ public class OrderService {
         } else {
             pMode = pMode.trim();
             if (!pMode.equals("COD") && !pMode.equals("RAZORPAY")) {
-                throw new IllegalArgumentException("Unsupported payment mode");
+                throw new BusinessRuleException("Unsupported payment mode");
             }
         }
 
@@ -105,7 +105,7 @@ public class OrderService {
 
     public OrderResponse getOrderDetail(Long orderId, Long userId, String userRole) {
         Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new IllegalArgumentException("Order not found with id: " + orderId));
+                .orElseThrow(() -> new BusinessRuleException("Order not found with id: " + orderId));
         
         // Owner or ADMIN only
         boolean isAdmin = "ADMIN".equalsIgnoreCase(userRole);
@@ -127,7 +127,7 @@ public class OrderService {
                         .map(this::convertToResponse)
                         .collect(Collectors.toList());
             } catch (IllegalArgumentException e) {
-                throw new IllegalArgumentException("Invalid status filter: " + statusStr);
+                throw new BusinessRuleException("Invalid status filter: " + statusStr);
             }
         }
         return orderRepository.findAllByOrderByCreatedAtDesc().stream()
@@ -138,7 +138,7 @@ public class OrderService {
     @Transactional
     public OrderResponse updateOrderStatus(Long orderId, String statusStr) {
         Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new IllegalArgumentException("Order not found with id: " + orderId));
+                .orElseThrow(() -> new BusinessRuleException("Order not found with id: " + orderId));
         
         try {
             OrderStatus status = OrderStatus.valueOf(statusStr.toUpperCase());
@@ -146,7 +146,7 @@ public class OrderService {
             Order updatedOrder = orderRepository.save(order);
             return convertToResponse(updatedOrder);
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Invalid order status: " + statusStr);
+            throw new BusinessRuleException("Invalid order status: " + statusStr);
         }
     }
 

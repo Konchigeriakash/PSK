@@ -60,17 +60,17 @@ public class CartService {
 
     @Transactional
     public CartDTO addItemToCart(Long userId, Long productId, int quantity) {
-        if (quantity <= 0) throw new IllegalArgumentException("Quantity must be positive");
+        if (quantity <= 0) throw new BusinessRuleException("Quantity must be positive");
         User user = lockUser(userId);
         Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + productId));
+                .orElseThrow(() -> new BusinessRuleException("Product not found with id: " + productId));
 
         if (!product.getIsActive()) {
-            throw new IllegalArgumentException("Product is not active!");
+            throw new BusinessRuleException("Product is not active!");
         }
 
         if (product.getStockQuantity() < quantity) {
-            throw new IllegalArgumentException("Requested quantity exceeds available stock (" + product.getStockQuantity() + ")");
+            throw new BusinessRuleException("Requested quantity exceeds available stock (" + product.getStockQuantity() + ")");
         }
 
         List<CartItem> userItems = cartItemRepository.findByUserId(userId);
@@ -82,11 +82,11 @@ public class CartService {
             CartItem item = existingItem.get();
             long combinedQuantity = (long) item.getQuantity() + quantity;
             if (combinedQuantity > Integer.MAX_VALUE) {
-                throw new IllegalArgumentException("Requested quantity is too large");
+                throw new BusinessRuleException("Requested quantity is too large");
             }
             int newQuantity = (int) combinedQuantity;
             if (product.getStockQuantity() < newQuantity) {
-                throw new IllegalArgumentException("Total requested quantity exceeds available stock (" + product.getStockQuantity() + ")");
+                throw new BusinessRuleException("Total requested quantity exceeds available stock (" + product.getStockQuantity() + ")");
             }
             item.setQuantity(newQuantity);
             cartItemRepository.save(item);
@@ -101,13 +101,13 @@ public class CartService {
     @Transactional
     public CartDTO updateItemQuantity(Long userId, Long itemId, int quantity) {
         lockUser(userId);
-        if (quantity < 0) throw new IllegalArgumentException("Quantity cannot be negative");
+        if (quantity < 0) throw new BusinessRuleException("Quantity cannot be negative");
         if (quantity == 0) {
             return removeItemFromCart(userId, itemId);
         }
 
         CartItem item = cartItemRepository.findById(itemId)
-                .orElseThrow(() -> new IllegalArgumentException("Cart item not found with id: " + itemId));
+                .orElseThrow(() -> new BusinessRuleException("Cart item not found with id: " + itemId));
 
         if (!item.getUser().getId().equals(userId)) {
             throw new SecurityException("Unauthorized access to cart item");
@@ -115,7 +115,7 @@ public class CartService {
 
         Product product = item.getProduct();
         if (product.getStockQuantity() < quantity) {
-            throw new IllegalArgumentException("Requested quantity exceeds available stock (" + product.getStockQuantity() + ")");
+            throw new BusinessRuleException("Requested quantity exceeds available stock (" + product.getStockQuantity() + ")");
         }
 
         item.setQuantity(quantity);
@@ -128,7 +128,7 @@ public class CartService {
     public CartDTO removeItemFromCart(Long userId, Long itemId) {
         lockUser(userId);
         CartItem item = cartItemRepository.findById(itemId)
-                .orElseThrow(() -> new IllegalArgumentException("Cart item not found with id: " + itemId));
+                .orElseThrow(() -> new BusinessRuleException("Cart item not found with id: " + itemId));
 
         if (!item.getUser().getId().equals(userId)) {
             throw new SecurityException("Unauthorized access to cart item");
@@ -147,7 +147,7 @@ public class CartService {
 
     private User lockUser(Long userId) {
         return userRepository.findByIdForUpdate(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found with id: " + userId));
+                .orElseThrow(() -> new BusinessRuleException("User not found with id: " + userId));
     }
 
     public List<CartItem> getCartItemsForUser(Long userId) {
