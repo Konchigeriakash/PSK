@@ -2,6 +2,7 @@ package com.oilshop.ecommerce.service;
 
 import com.oilshop.ecommerce.dto.ProductDTO;
 import com.oilshop.ecommerce.model.Product;
+import com.oilshop.ecommerce.model.InventoryMovement.Reason;
 import com.oilshop.ecommerce.repository.ProductRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -17,10 +18,12 @@ import java.net.URI;
 public class ProductService {
 
     private final ProductRepository productRepository;
+    private final InventoryService inventoryService;
 
     @Autowired
-    public ProductService(ProductRepository productRepository) {
+    public ProductService(ProductRepository productRepository, InventoryService inventoryService) {
         this.productRepository = productRepository;
+        this.inventoryService = inventoryService;
     }
 
     public Page<ProductDTO> getAllActiveProducts(String category, String search, int page, int size) {
@@ -52,6 +55,7 @@ public class ProductService {
                 productDTO.getIsActive() != null ? productDTO.getIsActive() : true
         );
         Product saved = productRepository.save(product);
+        inventoryService.recordChange(saved, 0, Reason.INITIAL_STOCK, null);
         return convertToDTO(saved);
     }
 
@@ -60,6 +64,7 @@ public class ProductService {
         validateProduct(productDTO);
         Product product = productRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + id));
+        int before = product.getStockQuantity();
         product.setName(productDTO.getName());
         product.setDescription(productDTO.getDescription());
         product.setPricePerUnit(productDTO.getPricePerUnit());
@@ -71,6 +76,7 @@ public class ProductService {
             product.setIsActive(productDTO.getIsActive());
         }
         Product saved = productRepository.save(product);
+        inventoryService.recordChange(saved, before, Reason.ADMIN_ADJUSTMENT, null);
         return convertToDTO(saved);
     }
 
@@ -87,8 +93,10 @@ public class ProductService {
     public ProductDTO updateStock(Long id, int stockQuantity) {
         Product product = productRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + id));
+        int before = product.getStockQuantity();
         product.setStockQuantity(stockQuantity);
         Product saved = productRepository.save(product);
+        inventoryService.recordChange(saved, before, Reason.ADMIN_ADJUSTMENT, null);
         return convertToDTO(saved);
     }
 

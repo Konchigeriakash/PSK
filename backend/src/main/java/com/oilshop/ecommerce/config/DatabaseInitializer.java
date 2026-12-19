@@ -1,6 +1,8 @@
 package com.oilshop.ecommerce.config;
 
 import com.oilshop.ecommerce.model.Product;
+import com.oilshop.ecommerce.model.InventoryMovement.Reason;
+import com.oilshop.ecommerce.service.InventoryService;
 import com.oilshop.ecommerce.model.Role;
 import com.oilshop.ecommerce.model.User;
 import com.oilshop.ecommerce.repository.ProductRepository;
@@ -23,6 +25,7 @@ public class DatabaseInitializer implements CommandLineRunner {
     private final UserRepository userRepository;
     private final ProductRepository productRepository;
     private final PasswordEncoder passwordEncoder;
+    private final InventoryService inventoryService;
     private final String adminEmail;
     private final String adminPassword;
     private final String customerEmail;
@@ -33,6 +36,7 @@ public class DatabaseInitializer implements CommandLineRunner {
             UserRepository userRepository,
             ProductRepository productRepository,
             PasswordEncoder passwordEncoder,
+            InventoryService inventoryService,
             @Value("${app.bootstrap.admin-email}") String adminEmail,
             @Value("${app.bootstrap.admin-password}") String adminPassword,
             @Value("${app.bootstrap.customer-email}") String customerEmail,
@@ -42,6 +46,7 @@ public class DatabaseInitializer implements CommandLineRunner {
         this.userRepository = userRepository;
         this.productRepository = productRepository;
         this.passwordEncoder = passwordEncoder;
+        this.inventoryService = inventoryService;
         this.adminEmail = adminEmail;
         this.adminPassword = adminPassword;
         this.customerEmail = customerEmail;
@@ -107,7 +112,9 @@ public class DatabaseInitializer implements CommandLineRunner {
                     true
             );
 
-            productRepository.saveAll(Arrays.asList(groundnut, coconut, sesame, mustard));
+            for (Product product : productRepository.saveAll(Arrays.asList(groundnut, coconut, sesame, mustard))) {
+                inventoryService.recordChange(product, 0, Reason.INITIAL_STOCK, null);
+            }
             System.out.println("Default Cold-Pressed Oil products seeded in inventory.");
         }
     }

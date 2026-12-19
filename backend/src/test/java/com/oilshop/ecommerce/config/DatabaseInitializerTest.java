@@ -1,6 +1,7 @@
 package com.oilshop.ecommerce.config;
 
 import com.oilshop.ecommerce.model.Role;
+import com.oilshop.ecommerce.service.InventoryService;
 import com.oilshop.ecommerce.model.User;
 import com.oilshop.ecommerce.repository.ProductRepository;
 import com.oilshop.ecommerce.repository.UserRepository;
@@ -65,7 +66,7 @@ class DatabaseInitializerTest {
 
     private DatabaseInitializer initializer(String adminEmail, String adminPassword,
                                            String customerEmail, String customerPassword) {
-        return new DatabaseInitializer(users, products, encoder,
+        return new DatabaseInitializer(users, products, encoder, mock(InventoryService.class),
                 adminEmail, adminPassword, customerEmail, customerPassword, "919000000000");
     }
 }

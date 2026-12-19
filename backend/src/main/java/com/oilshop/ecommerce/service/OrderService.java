@@ -3,6 +3,7 @@ package com.oilshop.ecommerce.service;
 import com.oilshop.ecommerce.dto.OrderRequest;
 import com.oilshop.ecommerce.dto.OrderResponse;
 import com.oilshop.ecommerce.model.*;
+import com.oilshop.ecommerce.model.InventoryMovement.Reason;
 import com.oilshop.ecommerce.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -23,15 +24,17 @@ public class OrderService {
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
     private final CartItemRepository cartItemRepository;
+    private final InventoryService inventoryService;
 
     @Autowired
     public OrderService(OrderRepository orderRepository, CartService cartService,
-                        ProductRepository productRepository, UserRepository userRepository, CartItemRepository cartItemRepository) {
+                        ProductRepository productRepository, UserRepository userRepository, CartItemRepository cartItemRepository, InventoryService inventoryService) {
         this.orderRepository = orderRepository;
         this.cartService = cartService;
         this.productRepository = productRepository;
         this.userRepository = userRepository;
         this.cartItemRepository = cartItemRepository;
+        this.inventoryService = inventoryService;
     }
 
     @Transactional
@@ -90,16 +93,18 @@ public class OrderService {
         for (CartItem item : cartItems) {
             Product product = item.getProduct();
             
-            // Deduct stock
-            product.setStockQuantity(product.getStockQuantity() - item.getQuantity());
-            productRepository.save(product);
-
             // Create OrderItem with name and price snapshots
             OrderItem orderItem = new OrderItem(order, product, product.getName(), product.getPricePerUnit(), item.getQuantity());
             order.getItems().add(orderItem);
         }
 
         Order savedOrder = orderRepository.save(order);
+        for (CartItem item : cartItems) {
+            Product product = item.getProduct();
+            int before = product.getStockQuantity();
+            product.setStockQuantity(before - item.getQuantity());
+            inventoryService.recordChange(product, before, Reason.CHECKOUT, savedOrder.getId());
+        }
         
         // Clear cart
         cartService.clearCart(userId);
@@ -186,7 +191,9 @@ public class OrderService {
             if (restored > Integer.MAX_VALUE) {
                 throw new BusinessRuleException("Restored stock exceeds supported quantity");
             }
+            int before = product.getStockQuantity();
             product.setStockQuantity((int) restored);
+            inventoryService.recordChange(product, before, Reason.CANCELLATION, order.getId());
         }
     }
 

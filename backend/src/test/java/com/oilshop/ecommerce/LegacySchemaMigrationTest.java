@@ -19,11 +19,11 @@ class LegacySchemaMigrationTest {
             statement.execute("CREATE SCHEMA " + schema);
             try {
                 statement.execute("SET search_path TO " + schema);
-                statement.execute("CREATE TABLE products (price_per_unit double precision)");
+                statement.execute("CREATE TABLE products (id bigint PRIMARY KEY, stock_quantity integer, price_per_unit double precision)");
                 statement.execute("CREATE TABLE orders (user_id bigint, total_amount double precision)");
                 statement.execute("CREATE TABLE order_items (price_snapshot double precision, subtotal double precision)");
                 statement.execute("CREATE TABLE cart_items (id bigint PRIMARY KEY, user_id bigint, product_id bigint, quantity integer)");
-                statement.execute("INSERT INTO products VALUES (19.995)");
+                statement.execute("INSERT INTO products VALUES (1, 8, 19.995)");
                 statement.execute("INSERT INTO orders VALUES (2, 39.99)");
                 statement.execute("INSERT INTO order_items VALUES (19.995, 39.99)");
                 statement.execute("INSERT INTO cart_items VALUES (1, 2, 3, 2), (2, 2, 3, 4)");
@@ -41,6 +41,11 @@ class LegacySchemaMigrationTest {
                     assertEquals(1, result.getLong(1));
                     assertEquals(6, result.getInt(2));
                     assertFalse(result.next());
+                }
+                try (var result = statement.executeQuery("SELECT stock_after, reason FROM inventory_movements WHERE product_id = 1")) {
+                    assertTrue(result.next());
+                    assertEquals(8, result.getInt(1));
+                    assertEquals("INITIAL_STOCK", result.getString(2));
                 }
                 assertThrows(SQLException.class, () -> statement.execute(
                         "INSERT INTO cart_items VALUES (3, 2, 3, 1)"));

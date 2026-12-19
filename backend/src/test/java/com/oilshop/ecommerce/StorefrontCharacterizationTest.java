@@ -384,6 +384,14 @@ class StorefrontCharacterizationTest {
         changeStatus(orderId, "CANCELLED").andExpect(status().isOk());
         assertEquals(5, stockOf(product));
         changeStatus(orderId, "PLACED").andExpect(status().isBadRequest());
+        mvc.perform(authorized(get("/api/admin/products/{id}/inventory", product), adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(3))
+                .andExpect(jsonPath("$.content[0].reason").value("CANCELLATION"))
+                .andExpect(jsonPath("$.content[0].stockAfter").value(5))
+                .andExpect(jsonPath("$.content[1].reason").value("CHECKOUT"))
+                .andExpect(jsonPath("$.content[1].orderId").value(orderId))
+                .andExpect(jsonPath("$.content[2].reason").value("INITIAL_STOCK"));
     }
 
     @Test
@@ -407,6 +415,23 @@ class StorefrontCharacterizationTest {
         return mvc.perform(authorized(patch("/api/admin/orders/{id}/status", orderId), adminToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsString(Map.of("status", target))));
+    }
+
+    @Test
+    void inventoryHistoryRecordsAdminUpdatesAndIsAdminOnly() throws Exception {
+        String customer = createCustomer();
+        long product = createProduct(adminToken, "Fixture inventory " + UUID.randomUUID(), 10.00, 5);
+        setStock(product, 9);
+        setStock(product, 9);
+        mvc.perform(authorized(get("/api/admin/products/{id}/inventory", product), customer))
+                .andExpect(status().isForbidden());
+        mvc.perform(authorized(get("/api/admin/products/{id}/inventory", product), adminToken)
+                        .param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[0].reason").value("ADMIN_ADJUSTMENT"))
+                .andExpect(jsonPath("$.content[0].stockBefore").value(5))
+                .andExpect(jsonPath("$.content[0].stockAfter").value(9));
     }
 
     private String uniqueEmail() {

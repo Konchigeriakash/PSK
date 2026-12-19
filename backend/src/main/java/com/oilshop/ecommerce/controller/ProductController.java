@@ -4,6 +4,8 @@ import com.oilshop.ecommerce.dto.ProductDTO;
 import com.oilshop.ecommerce.dto.StockRequest;
 import jakarta.validation.constraints.*;
 import com.oilshop.ecommerce.service.ProductService;
+import com.oilshop.ecommerce.service.InventoryService;
+import com.oilshop.ecommerce.model.InventoryMovement;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -18,10 +20,12 @@ import java.util.Map;
 public class ProductController {
 
     private final ProductService productService;
+    private final InventoryService inventoryService;
 
     @Autowired
-    public ProductController(ProductService productService) {
+    public ProductController(ProductService productService, InventoryService inventoryService) {
         this.productService = productService;
+        this.inventoryService = inventoryService;
     }
 
     // --- PUBLIC ENDPOINTS ---
@@ -84,6 +88,14 @@ public class ProductController {
             response.put("message", e.getMessage());
             return ResponseEntity.badRequest().body(response);
         }
+    }
+
+    @GetMapping("/admin/products/{id}/inventory")
+    public ResponseEntity<Page<InventoryMovement>> getInventoryHistory(
+            @PathVariable @Positive Long id,
+            @RequestParam(defaultValue = "0") @Min(0) @Max(1000000) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return ResponseEntity.ok(inventoryService.history(id, page, size));
     }
 
     @PatchMapping("/admin/products/{id}/stock")
