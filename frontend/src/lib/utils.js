@@ -1,10 +1,12 @@
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
+/** @param {import('clsx').ClassValue[]} inputs */
 export function cn(...inputs) {
   return twMerge(clsx(inputs));
 }
 
+/** @param {number | string | null | undefined} value */
 export function formatINR(value) {
   const num = Number(value ?? 0);
   return new Intl.NumberFormat('en-IN', {

@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect, useContext } from 'react';
+import React, { createContext, useState, useEffect, useContext, useRef } from 'react';
 import API, { getApiErrorMessage } from '../services/api';
 import { AuthContext } from './AuthContext';
 
@@ -8,32 +8,34 @@ export const CartProvider = ({ children }) => {
   const { user } = useContext(AuthContext);
   const [cart, setCart] = useState({ items: [], totalAmount: 0 });
   const [loading, setLoading] = useState(false);
+  const ownerRef = useRef(null);
+  ownerRef.current = user?.role === 'CUSTOMER' ? user.id : null;
 
   const fetchCart = async () => {
-    if (!user) return;
+    if (user?.role !== 'CUSTOMER') return;
+    const owner = user.id;
     setLoading(true);
     try {
       const response = await API.get('/api/cart');
-      setCart(response.data);
+      if (ownerRef.current === owner) setCart(response.data);
     } catch (error) {
       console.error('Error fetching cart:', error);
     } finally {
-      setLoading(false);
+      if (ownerRef.current === owner) setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (user) {
-      fetchCart();
-    } else {
-      setCart({ items: [], totalAmount: 0 });
-    }
+    setCart({ items: [], totalAmount: 0 });
+    setLoading(false);
+    if (user?.role === 'CUSTOMER') fetchCart();
   }, [user]);
 
   const addToCart = async (productId, quantity) => {
+    const owner = ownerRef.current;
     try {
       const response = await API.post('/api/cart', { productId, quantity });
-      setCart(response.data);
+      if (ownerRef.current === owner) setCart(response.data);
       return { success: true };
     } catch (error) {
       return {
@@ -44,9 +46,10 @@ export const CartProvider = ({ children }) => {
   };
 
   const updateQuantity = async (itemId, quantity) => {
+    const owner = ownerRef.current;
     try {
       const response = await API.put(`/api/cart/${itemId}`, { quantity });
-      setCart(response.data);
+      if (ownerRef.current === owner) setCart(response.data);
       return { success: true };
     } catch (error) {
       return {
@@ -57,9 +60,10 @@ export const CartProvider = ({ children }) => {
   };
 
   const removeFromCart = async (itemId) => {
+    const owner = ownerRef.current;
     try {
       const response = await API.delete(`/api/cart/${itemId}`);
-      setCart(response.data);
+      if (ownerRef.current === owner) setCart(response.data);
       return { success: true };
     } catch (error) {
       return {

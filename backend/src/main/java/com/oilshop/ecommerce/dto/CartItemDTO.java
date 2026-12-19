@@ -1,10 +1,12 @@
 package com.oilshop.ecommerce.dto;
 
+import java.math.BigDecimal;
+
 public class CartItemDTO {
     private Long id;
     private Long productId;
     private String productName;
-    private Double productPrice; // Represents the price_per_unit
+    private BigDecimal productPrice; // Represents the price_per_unit
     private String productUnit;  // e.g. "1L"
     private String productImageUrl;
     private Integer quantity;
@@ -13,7 +15,7 @@ public class CartItemDTO {
 
     public CartItemDTO() {}
 
-    public CartItemDTO(Long id, Long productId, String productName, Double productPrice, String productUnit, String productImageUrl, Integer quantity, Integer stockQuantity, String category) {
+    public CartItemDTO(Long id, Long productId, String productName, BigDecimal productPrice, String productUnit, String productImageUrl, Integer quantity, Integer stockQuantity, String category) {
         this.id = id;
         this.productId = productId;
         this.productName = productName;
@@ -32,8 +34,8 @@ public class CartItemDTO {
     public void setProductId(Long productId) { this.productId = productId; }
     public String getProductName() { return productName; }
     public void setProductName(String productName) { this.productName = productName; }
-    public Double getProductPrice() { return productPrice; }
-    public void setProductPrice(Double productPrice) { this.productPrice = productPrice; }
+    public BigDecimal getProductPrice() { return productPrice; }
+    public void setProductPrice(BigDecimal productPrice) { this.productPrice = productPrice; }
     public String getProductUnit() { return productUnit; }
     public void setProductUnit(String productUnit) { this.productUnit = productUnit; }
     public String getProductImageUrl() { return productImageUrl; }

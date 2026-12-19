@@ -1,5 +1,7 @@
 package com.oilshop.ecommerce.model;
 
+import java.math.BigDecimal;
+
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
@@ -16,8 +18,8 @@ public class Product {
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    @Column(name = "price_per_unit", nullable = false)
-    private Double pricePerUnit;
+    @Column(name = "price_per_unit", nullable = false, precision = 30, scale = 2)
+    private BigDecimal pricePerUnit;
 
     @Column(nullable = false)
     private String unit; // e.g. "1L", "500ml", "5L can"
@@ -53,7 +55,7 @@ public class Product {
 
     public Product() {}
 
-    public Product(String name, String description, Double pricePerUnit, String unit, Integer stockQuantity, String imageUrl, String category, Boolean isActive) {
+    public Product(String name, String description, BigDecimal pricePerUnit, String unit, Integer stockQuantity, String imageUrl, String category, Boolean isActive) {
         this.name = name;
         this.description = description;
         this.pricePerUnit = pricePerUnit;
@@ -71,8 +73,8 @@ public class Product {
     public void setName(String name) { this.name = name; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
-    public Double getPricePerUnit() { return pricePerUnit; }
-    public void setPricePerUnit(Double pricePerUnit) { this.pricePerUnit = pricePerUnit; }
+    public BigDecimal getPricePerUnit() { return pricePerUnit; }
+    public void setPricePerUnit(BigDecimal pricePerUnit) { this.pricePerUnit = pricePerUnit; }
     public String getUnit() { return unit; }
     public void setUnit(String unit) { this.unit = unit; }
     public Integer getStockQuantity() { return stockQuantity; }

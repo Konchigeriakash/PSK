@@ -6,5 +6,16 @@ public enum OrderStatus {
     PACKED,
     SHIPPED,
     DELIVERED,
-    CANCELLED
+    CANCELLED;
+
+    public boolean canTransitionTo(OrderStatus target) {
+        if (this == target) return true;
+        return switch (this) {
+            case PLACED -> target == CONFIRMED || target == CANCELLED;
+            case CONFIRMED -> target == PACKED || target == CANCELLED;
+            case PACKED -> target == SHIPPED || target == CANCELLED;
+            case SHIPPED -> target == DELIVERED;
+            case DELIVERED, CANCELLED -> false;
+        };
+    }
 }

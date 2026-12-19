@@ -1,5 +1,7 @@
 package com.oilshop.ecommerce.model;
 
+import java.math.BigDecimal;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
@@ -22,24 +24,24 @@ public class OrderItem {
     @Column(name = "product_name_snapshot", nullable = false)
     private String productNameSnapshot;
 
-    @Column(name = "price_snapshot", nullable = false)
-    private Double priceSnapshot;
+    @Column(name = "price_snapshot", nullable = false, precision = 30, scale = 2)
+    private BigDecimal priceSnapshot;
 
     @Column(nullable = false)
     private Integer quantity;
 
-    @Column(nullable = false)
-    private Double subtotal;
+    @Column(nullable = false, precision = 30, scale = 2)
+    private BigDecimal subtotal;
 
     public OrderItem() {}
 
-    public OrderItem(Order order, Product product, String productNameSnapshot, Double priceSnapshot, Integer quantity) {
+    public OrderItem(Order order, Product product, String productNameSnapshot, BigDecimal priceSnapshot, Integer quantity) {
         this.order = order;
         this.product = product;
         this.productNameSnapshot = productNameSnapshot;
         this.priceSnapshot = priceSnapshot;
         this.quantity = quantity;
-        this.subtotal = priceSnapshot * quantity;
+        this.subtotal = priceSnapshot.multiply(BigDecimal.valueOf(quantity));
     }
 
     // Getters and Setters
@@ -51,10 +53,10 @@ public class OrderItem {
     public void setProduct(Product product) { this.product = product; }
     public String getProductNameSnapshot() { return productNameSnapshot; }
     public void setProductNameSnapshot(String productNameSnapshot) { this.productNameSnapshot = productNameSnapshot; }
-    public Double getPriceSnapshot() { return priceSnapshot; }
-    public void setPriceSnapshot(Double priceSnapshot) { this.priceSnapshot = priceSnapshot; }
+    public BigDecimal getPriceSnapshot() { return priceSnapshot; }
+    public void setPriceSnapshot(BigDecimal priceSnapshot) { this.priceSnapshot = priceSnapshot; }
     public Integer getQuantity() { return quantity; }
     public void setQuantity(Integer quantity) { this.quantity = quantity; }
-    public Double getSubtotal() { return subtotal; }
-    public void setSubtotal(Double subtotal) { this.subtotal = subtotal; }
+    public BigDecimal getSubtotal() { return subtotal; }
+    public void setSubtotal(BigDecimal subtotal) { this.subtotal = subtotal; }
 }

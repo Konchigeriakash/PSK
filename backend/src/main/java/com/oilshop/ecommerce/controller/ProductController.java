@@ -1,7 +1,11 @@
 package com.oilshop.ecommerce.controller;
 
 import com.oilshop.ecommerce.dto.ProductDTO;
+import com.oilshop.ecommerce.dto.StockRequest;
+import jakarta.validation.constraints.*;
 import com.oilshop.ecommerce.service.ProductService;
+import com.oilshop.ecommerce.service.InventoryService;
+import com.oilshop.ecommerce.model.InventoryMovement;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -16,25 +20,27 @@ import java.util.Map;
 public class ProductController {
 
     private final ProductService productService;
+    private final InventoryService inventoryService;
 
     @Autowired
-    public ProductController(ProductService productService) {
+    public ProductController(ProductService productService, InventoryService inventoryService) {
         this.productService = productService;
+        this.inventoryService = inventoryService;
     }
 
     // --- PUBLIC ENDPOINTS ---
 
     @GetMapping("/products")
     public ResponseEntity<Page<ProductDTO>> getAllProducts(
-            @RequestParam(required = false) String category,
-            @RequestParam(required = false) String search,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
+            @RequestParam(required = false) @Size(max = 80) String category,
+            @RequestParam(required = false) @Size(max = 100) String search,
+            @RequestParam(defaultValue = "0") @Min(0) @Max(1000000) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
         return ResponseEntity.ok(productService.getAllActiveProducts(category, search, page, size));
     }
 
     @GetMapping("/products/{id}")
-    public ResponseEntity<ProductDTO> getProductById(@PathVariable Long id) {
+    public ResponseEntity<ProductDTO> getProductById(@PathVariable @Positive Long id) {
         try {
             return ResponseEntity.ok(productService.getProductDTOById(id));
         } catch (IllegalArgumentException e) {
@@ -57,7 +63,7 @@ public class ProductController {
     }
 
     @PutMapping("/admin/products/{id}")
-    public ResponseEntity<?> updateProduct(@PathVariable Long id, @Valid @RequestBody ProductDTO productDTO) {
+    public ResponseEntity<?> updateProduct(@PathVariable @Positive Long id, @Valid @RequestBody ProductDTO productDTO) {
         try {
             return ResponseEntity.ok(productService.updateProduct(id, productDTO));
         } catch (IllegalArgumentException e) {
@@ -69,7 +75,7 @@ public class ProductController {
     }
 
     @DeleteMapping("/admin/products/{id}")
-    public ResponseEntity<?> deleteProduct(@PathVariable Long id) {
+    public ResponseEntity<?> deleteProduct(@PathVariable @Positive Long id) {
         try {
             productService.deleteProduct(id);
             Map<String, Object> response = new HashMap<>();
@@ -84,20 +90,20 @@ public class ProductController {
         }
     }
 
+    @GetMapping("/admin/products/{id}/inventory")
+    public ResponseEntity<Page<InventoryMovement>> getInventoryHistory(
+            @PathVariable @Positive Long id,
+            @RequestParam(defaultValue = "0") @Min(0) @Max(1000000) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return ResponseEntity.ok(inventoryService.history(id, page, size));
+    }
+
     @PatchMapping("/admin/products/{id}/stock")
-    public ResponseEntity<?> updateStock(@PathVariable Long id, @RequestBody Map<String, Object> payload) {
+    public ResponseEntity<?> updateStock(@PathVariable @Positive Long id, @Valid @RequestBody StockRequest payload) {
         try {
-            Object stockObj = payload.get("stockQuantity");
-            if (stockObj == null) {
-                throw new IllegalArgumentException("stockQuantity parameter is required");
-            }
-            int stock = Integer.parseInt(stockObj.toString());
-            if (stock < 0) {
-                throw new IllegalArgumentException("Stock quantity cannot be negative");
-            }
-            ProductDTO result = productService.updateStock(id, stock);
+            ProductDTO result = productService.updateStock(id, payload.stockQuantity());
             return ResponseEntity.ok(result);
-        } catch (Exception e) {
+        } catch (IllegalArgumentException e) {
             Map<String, Object> response = new HashMap<>();
             response.put("success", false);
             response.put("message", e.getMessage());
