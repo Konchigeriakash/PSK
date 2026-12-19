@@ -2,7 +2,6 @@ package com.oilshop.ecommerce.service;
 
 import com.oilshop.ecommerce.dto.DashboardStatsDTO;
 import com.oilshop.ecommerce.dto.ProductDTO;
-import com.oilshop.ecommerce.model.OrderStatus;
 import com.oilshop.ecommerce.repository.OrderItemRepository;
 import com.oilshop.ecommerce.repository.OrderRepository;
 import com.oilshop.ecommerce.repository.ProductRepository;
@@ -10,7 +9,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -32,16 +30,7 @@ public class DashboardService {
     }
 
     public DashboardStatsDTO getStats() {
-        long totalOrders = orderRepository.count();
-        
-        long pendingOrdersCount = orderRepository.findAll().stream()
-                .filter(o -> o.getStatus() == OrderStatus.PLACED)
-                .count();
-
-        BigDecimal totalRevenue = orderRepository.findAll().stream()
-                .filter(o -> o.getStatus() != OrderStatus.CANCELLED)
-                .map(o -> o.getTotalAmount())
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        OrderRepository.DashboardTotals totals = orderRepository.findDashboardTotals();
 
         // Threshold of 10 items considered low stock
         List<ProductDTO> lowStockProducts = productRepository.findAll().stream()
@@ -58,6 +47,7 @@ public class DashboardService {
                 ))
                 .collect(Collectors.toList());
 
-        return new DashboardStatsDTO(totalRevenue, totalOrders, pendingOrdersCount, lowStockProducts, topSellingProducts);
+        return new DashboardStatsDTO(totals.getTotalRevenue(), totals.getTotalOrders(),
+                totals.getPendingOrdersCount(), lowStockProducts, topSellingProducts);
     }
 }

@@ -479,6 +479,38 @@ class StorefrontCharacterizationTest {
         }
     }
 
+    @Test
+    void dashboardTotalsFollowOrderStatusWithoutChangingExistingRevenue() throws Exception {
+        JsonNode before = dashboardSummary();
+        String customer = createCustomer();
+        long product = createProduct(adminToken, "Fixture dashboard " + UUID.randomUUID(), 25.50, 4);
+        addToCart(customer, product, 2);
+        long orderId = read(mvc.perform(authorized(post("/api/orders"), customer)
+                        .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(orderBody())))
+                .andExpect(status().isOk()).andReturn()).path("id").asLong();
+
+        JsonNode placed = dashboardSummary();
+        assertEquals(before.path("totalOrders").asLong() + 1, placed.path("totalOrders").asLong());
+        assertEquals(before.path("pendingOrdersCount").asLong() + 1, placed.path("pendingOrdersCount").asLong());
+        assertEquals(before.path("totalRevenue").asDouble() + 51.0, placed.path("totalRevenue").asDouble(), 0.001);
+
+        changeStatus(orderId, "CONFIRMED").andExpect(status().isOk());
+        JsonNode confirmed = dashboardSummary();
+        assertEquals(before.path("pendingOrdersCount").asLong(), confirmed.path("pendingOrdersCount").asLong());
+        assertEquals(placed.path("totalRevenue").asDouble(), confirmed.path("totalRevenue").asDouble(), 0.001);
+
+        changeStatus(orderId, "CANCELLED").andExpect(status().isOk());
+        JsonNode cancelled = dashboardSummary();
+        assertEquals(placed.path("totalOrders").asLong(), cancelled.path("totalOrders").asLong());
+        assertEquals(before.path("pendingOrdersCount").asLong(), cancelled.path("pendingOrdersCount").asLong());
+        assertEquals(before.path("totalRevenue").asDouble(), cancelled.path("totalRevenue").asDouble(), 0.001);
+    }
+
+    private JsonNode dashboardSummary() throws Exception {
+        return read(mvc.perform(authorized(get("/api/admin/dashboard/summary"), adminToken))
+                .andExpect(status().isOk()).andReturn());
+    }
+
     private String uniqueEmail() {
         return "fixture-" + UUID.randomUUID() + "@example.test";
     }

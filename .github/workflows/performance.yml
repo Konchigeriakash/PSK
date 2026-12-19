@@ -39,6 +39,14 @@ jobs:
           java-version: '17'
           cache: maven
           cache-dependency-path: backend/pom.xml
-      - name: Measure dashboard
+      - name: Check out measured baseline
+        uses: actions/checkout@v4
+        with:
+          ref: dba532a7cb8910d9845ce78b50ee3271ef7e1880
+          path: benchmark-baseline
+      - name: Measure baseline dashboard
+        working-directory: benchmark-baseline/backend
+        run: mvn -B -Dtest=DashboardPerformanceTest test
+      - name: Measure candidate dashboard
         working-directory: backend
         run: mvn -B -Dtest=DashboardPerformanceTest test
