@@ -370,6 +370,45 @@ class StorefrontCharacterizationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
     }
 
+    @Test
+    void cancellationRestoresStockOnceAndRejectsTerminalTransitions() throws Exception {
+        String customer = createCustomer();
+        long product = createProduct(adminToken, "Fixture cancellation " + UUID.randomUUID(), 10.00, 5);
+        addToCart(customer, product, 2);
+        long orderId = read(mvc.perform(authorized(post("/api/orders"), customer)
+                        .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(orderBody())))
+                .andExpect(status().isOk()).andReturn()).path("id").asLong();
+        assertEquals(3, stockOf(product));
+        changeStatus(orderId, "CONFIRMED").andExpect(status().isOk());
+        changeStatus(orderId, "CANCELLED").andExpect(status().isOk());
+        changeStatus(orderId, "CANCELLED").andExpect(status().isOk());
+        assertEquals(5, stockOf(product));
+        changeStatus(orderId, "PLACED").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shippedOrderCannotBeCancelledOrSkipSteps() throws Exception {
+        String customer = createCustomer();
+        long product = createProduct(adminToken, "Fixture shipped " + UUID.randomUUID(), 10.00, 5);
+        addToCart(customer, product, 1);
+        long orderId = read(mvc.perform(authorized(post("/api/orders"), customer)
+                        .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(orderBody())))
+                .andExpect(status().isOk()).andReturn()).path("id").asLong();
+        changeStatus(orderId, "SHIPPED").andExpect(status().isBadRequest());
+        changeStatus(orderId, "CONFIRMED").andExpect(status().isOk());
+        changeStatus(orderId, "PACKED").andExpect(status().isOk());
+        changeStatus(orderId, "SHIPPED").andExpect(status().isOk());
+        changeStatus(orderId, "CANCELLED").andExpect(status().isBadRequest());
+        changeStatus(orderId, "DELIVERED").andExpect(status().isOk());
+        assertEquals(4, stockOf(product));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions changeStatus(long orderId, String target) throws Exception {
+        return mvc.perform(authorized(patch("/api/admin/orders/{id}/status", orderId), adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(Map.of("status", target))));
+    }
+
     private String uniqueEmail() {
         return "fixture-" + UUID.randomUUID() + "@example.test";
     }

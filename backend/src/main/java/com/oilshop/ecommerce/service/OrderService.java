@@ -147,22 +147,52 @@ public class OrderService {
 
     @Transactional
     public OrderResponse updateOrderStatus(Long orderId, String statusStr) {
-        Order order = orderRepository.findById(orderId)
+        Order order = orderRepository.findByIdForUpdate(orderId)
                 .orElseThrow(() -> new BusinessRuleException("Order not found with id: " + orderId));
-        
+
+        OrderStatus target;
         try {
-            OrderStatus status = OrderStatus.valueOf(statusStr.toUpperCase());
-            order.setStatus(status);
-            Order updatedOrder = orderRepository.save(order);
-            return convertToResponse(updatedOrder);
+            target = OrderStatus.valueOf(statusStr.toUpperCase(java.util.Locale.ROOT));
         } catch (IllegalArgumentException e) {
             throw new BusinessRuleException("Invalid order status: " + statusStr);
+        }
+        if (!order.getStatus().canTransitionTo(target)) {
+            throw new BusinessRuleException("Cannot change " + order.getStatus() + " to " + target);
+        }
+        if (order.getStatus() == target) {
+            return convertToResponse(order);
+        }
+        if (target == OrderStatus.CANCELLED) {
+            restoreStock(order);
+        }
+        order.setStatus(target);
+        return convertToResponse(orderRepository.save(order));
+    }
+
+    private void restoreStock(Order order) {
+        Map<Long, Long> quantities = new java.util.TreeMap<>();
+        for (OrderItem item : order.getItems()) {
+            if (item.getProduct() == null) {
+                throw new BusinessRuleException("Cannot restore stock for a missing product");
+            }
+            quantities.merge(item.getProduct().getId(), (long) item.getQuantity(), Long::sum);
+        }
+
+        // Match checkout's product lock order to avoid lock cycles.
+        for (var entry : quantities.entrySet()) {
+            Product product = productRepository.findByIdForUpdate(entry.getKey())
+                    .orElseThrow(() -> new BusinessRuleException("Cannot restore stock for a missing product"));
+            long restored = product.getStockQuantity() + entry.getValue();
+            if (restored > Integer.MAX_VALUE) {
+                throw new BusinessRuleException("Restored stock exceeds supported quantity");
+            }
+            product.setStockQuantity((int) restored);
         }
     }
 
     @Transactional
     public OrderResponse markWhatsappSent(Long orderId, Long userId) {
-        Order order = orderRepository.findById(orderId)
+        Order order = orderRepository.findByIdForUpdate(orderId)
                 .orElseThrow(() -> new SecurityException("Unauthorized access to this order"));
         if (order.getUser() == null || !order.getUser().getId().equals(userId)) {
             throw new SecurityException("Unauthorized access to this order");

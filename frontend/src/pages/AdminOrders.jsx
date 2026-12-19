@@ -27,6 +27,15 @@ import {
 
 const ORDER_STATUSES = ['PLACED', 'CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
 
+const NEXT_STATUSES = {
+  PLACED: ['CONFIRMED', 'CANCELLED'],
+  CONFIRMED: ['PACKED', 'CANCELLED'],
+  PACKED: ['SHIPPED', 'CANCELLED'],
+  SHIPPED: ['DELIVERED'],
+  DELIVERED: [],
+  CANCELLED: [],
+};
+
 const AdminOrders = () => {
   const [orders, setOrders] = useState([]);
   const [filterStatus, setFilterStatus] = useState('ALL');
@@ -58,7 +67,7 @@ const AdminOrders = () => {
       setTimeout(() => setMessage(null), 3200);
     } catch (error) {
       console.error('Error changing order status:', error);
-      setMessage({ type: 'error', text: 'Failed to update order status.' });
+      setMessage({ type: 'error', text: error.response?.data?.message || 'Failed to update order status.' });
       setTimeout(() => setMessage(null), 3200);
     }
   };
@@ -196,7 +205,7 @@ const AdminOrders = () => {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {ORDER_STATUSES.map((s) => (
+                        {[order.status, ...(NEXT_STATUSES[order.status] || [])].map((s) => (
                           <SelectItem key={s} value={s} className="font-code text-xs">
                             {s}
                           </SelectItem>
