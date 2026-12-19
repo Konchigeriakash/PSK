@@ -4,7 +4,7 @@ import { CheckCircle2, MessageCircle, AlertCircle, ArrowRight, ShieldCheck } fro
 import API from '@/services/api';
 import { CartContext } from '@/context/CartContext';
 import { AuthContext } from '@/context/AuthContext';
-import { formatINR, getWhatsAppOrderLink } from '@/lib/utils';
+import { formatINR, getWhatsAppOrderLink, isLocalReview } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea, Label } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -75,7 +75,7 @@ const Checkout = () => {
 
             <div className="rounded-xl border border-[#1f7a44]/30 bg-[#1f7a44]/10 p-5 space-y-4 text-left">
               <p className="text-sm leading-relaxed text-primary">
-                <strong>Next Step:</strong> Send your pre-filled order summary to our Adur WhatsApp desk to confirm delivery timing.
+                <strong>Next Step:</strong> {isLocalReview ? "Review the simulated WhatsApp message. This local order will not be sent." : "Send your pre-filled order summary to our Adur WhatsApp desk to confirm delivery timing."}
               </p>
 
               <PixelClickSpark sparkColor="#25d366" className="w-full">
@@ -87,7 +87,7 @@ const Checkout = () => {
                 >
                   <a href={getWhatsAppOrderLink(placedOrder)} target="_blank" rel="noopener noreferrer" onClick={() => markWhatsAppOpened(placedOrder)}>
                     <MessageCircle className="h-4 w-4" />
-                    Order on WhatsApp
+                    {isLocalReview ? "Preview WhatsApp message" : "Order on WhatsApp"}
                   </a>
                 </Button>
               </PixelClickSpark>
@@ -95,7 +95,7 @@ const Checkout = () => {
               {placedOrder.whatsappSent && (
                 <p className="flex items-center justify-center gap-1.5 text-xs font-medium text-status-success">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  WhatsApp handoff opened. Send the message to confirm.
+                  {isLocalReview ? "Local message preview opened." : "WhatsApp handoff opened. Send the message to confirm."}
                 </p>
               )}
             </div>
@@ -183,6 +183,7 @@ const Checkout = () => {
                 <p className="text-sm font-medium text-primary">Payment Mode</p>
                 <section aria-label="Payment mode" className="rounded-lg border border-border bg-muted/60 px-4 py-3 text-sm">
                   <strong className="font-medium text-primary">Cash on Delivery (COD)</strong>
+                  {isLocalReview && <p className="mt-1 text-secondary">Local test order only · no actual delivery or payment.</p>}
                   <p className="mt-1 text-secondary">Pay when your order is delivered.</p>
                 </section>
               </div>

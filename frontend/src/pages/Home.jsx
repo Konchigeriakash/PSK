@@ -13,7 +13,7 @@ import {
 import API from '@/services/api';
 import { CartContext } from '@/context/CartContext';
 import { AuthContext } from '@/context/AuthContext';
-import { STORE_INFO, formatINR, cn } from '@/lib/utils';
+import { formatINR, cn, getStoreWhatsAppLink } from '@/lib/utils';
 import { ScrollStory } from '@/components/story/ScrollStory';
 import { ProductCard } from '@/components/story/ProductCard';
 import { Skeleton } from '@/components/ui/input';
@@ -130,7 +130,9 @@ const Home = () => {
 
   const cartCount = getCartCount();
 
+  const requestSequence = useRef(0);
   const fetchProducts = useCallback(async (overrideSearch, overrideCategory, overridePage) => {
+    const requestId = ++requestSequence.current;
     setLoading(true);
     setUsingFallback(false);
     try {
@@ -142,9 +144,11 @@ const Home = () => {
           size: 6,
         },
       });
+      if (requestId !== requestSequence.current) return;
       setProducts(response.data.content || []);
       setTotalPages(response.data.totalPages || 1);
     } catch {
+      if (requestId !== requestSequence.current) return;
       // Graceful preview fallback if backend isn't running yet
       setUsingFallback(true);
       const q = (overrideSearch || '').trim().toLowerCase();
@@ -159,7 +163,7 @@ const Home = () => {
       setProducts(filtered);
       setTotalPages(1);
     } finally {
-      setLoading(false);
+      if (requestId === requestSequence.current) setLoading(false);
     }
   }, []);
 
@@ -198,7 +202,7 @@ const Home = () => {
     }
 
     if (!user) {
-      showNotice('error', 'Please log in to add oils to your cart.');
+      navigate('/login?add=true', { state: { returnTo: `/products/${product.id}` } });
       return;
     }
 
@@ -226,7 +230,7 @@ const Home = () => {
     const sampleText =
       'Hello Parvati Shankar Oils! I would like to place an order:\n• 2 × Wood-Pressed Groundnut Oil (1L)\n• 1 × Wood-Pressed Sesame Oil (1L)\nPlease share delivery details.';
     window.open(
-      `https://wa.me/${STORE_INFO.phoneRaw}?text=${encodeURIComponent(sampleText)}`,
+      getStoreWhatsAppLink(sampleText),
       '_blank',
       'noopener,noreferrer'
     );
@@ -343,7 +347,7 @@ const Home = () => {
                     onClick={() => fetchProducts(search, category, page)}
                     className="font-story-sans text-[12px] font-semibold text-[#8A5A2B] underline underline-offset-4 hover:text-[#15100A] cursor-pointer"
                   >
-                    Preview mode · Retry live catalog
+                    Preview only · Cart unavailable · Retry live catalog
                   </button>
                 )}
               </div>
@@ -419,6 +423,7 @@ const Home = () => {
                       <ProductCard
                         key={product.id}
                         product={product}
+                        user={user}
                         index={idx}
                         onAddToCart={handleAddToCart}
                         addedRecently={recentlyAddedId === product.id}
@@ -432,6 +437,7 @@ const Home = () => {
                       <div key={product.id} className="w-[304px] shrink-0 snap-center">
                         <ProductCard
                           product={product}
+                        user={user}
                           index={idx}
                           onAddToCart={handleAddToCart}
                           addedRecently={recentlyAddedId === product.id}

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Comparator;
 import java.util.stream.Collectors;
 
 @Service
@@ -30,17 +31,21 @@ public class OrderService {
 
     @Transactional
     public OrderResponse placeOrder(Long userId, OrderRequest orderRequest) {
-        List<CartItem> cartItems = cartService.getCartItemsForUser(userId);
+        User user = userRepository.findLockedById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        List<CartItem> cartItems = cartService.getCartItemsForUser(userId).stream()
+                .sorted(Comparator.comparing(item -> item.getProduct().getId()))
+                .toList();
         if (cartItems.isEmpty()) {
             throw new IllegalArgumentException("Cannot place order with an empty cart");
         }
 
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
-
         double totalAmount = 0.0;
         for (CartItem item : cartItems) {
             Product product = item.getProduct();
+            if (!product.getIsActive()) {
+                throw new IllegalArgumentException("Product is no longer available: " + product.getName());
+            }
             if (product.getStockQuantity() < item.getQuantity()) {
                 throw new IllegalArgumentException("Insufficient stock for product: " + product.getName() + 
                         " (Available: " + product.getStockQuantity() + ")");
@@ -56,15 +61,19 @@ public class OrderService {
             pMode = "COD";
         }
 
-        Order order = new Order(user, totalAmount, orderRequest.getDeliveryAddress(), orderRequest.getPhone(), pMode);
+        if (!"COD".equalsIgnoreCase(pMode.trim())) {
+            throw new IllegalArgumentException("Cash on delivery is the only supported payment mode");
+        }
+        Order order = new Order(user, totalAmount, orderRequest.getDeliveryAddress(), orderRequest.getPhone(), "COD");
         order.setStatus(OrderStatus.PLACED);
 
         for (CartItem item : cartItems) {
             Product product = item.getProduct();
             
-            // Deduct stock
-            product.setStockQuantity(product.getStockQuantity() - item.getQuantity());
-            productRepository.save(product);
+            // Atomic conditional stock update also protects concurrent orders by other customers.
+            if (productRepository.takeStock(product.getId(), item.getQuantity()) != 1) {
+                throw new IllegalArgumentException("Stock or availability changed for product: " + product.getName());
+            }
 
             // Create OrderItem with name and price snapshots
             OrderItem orderItem = new OrderItem(order, product, product.getName(), product.getPricePerUnit(), item.getQuantity());

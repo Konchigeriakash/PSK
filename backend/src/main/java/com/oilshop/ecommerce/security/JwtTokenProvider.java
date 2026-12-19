@@ -1,6 +1,7 @@
 package com.oilshop.ecommerce.security;
 
 import io.jsonwebtoken.*;
+import jakarta.annotation.PostConstruct;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import io.jsonwebtoken.security.SignatureException;
@@ -25,9 +26,27 @@ public class JwtTokenProvider {
     @Value("${app.jwt.expiration-ms}")
     private int jwtExpirationInMs;
 
+    private Key signingKey;
+
+    @PostConstruct
+    void initializeSigningKey() {
+        // The former development key was publicly documented and must never sign new tokens.
+        String legacyKey = "c2VjcmV0LWtleS1mb3ItY29sZC1wcmVzc2VkLW9pbC1lY29tbWVyY2UtYXBwLWJhY2tlbmQtc2VjdXJpdHk=";
+        if (jwtSecret != null && !jwtSecret.isBlank() && !legacyKey.equals(jwtSecret.trim())) {
+            try {
+                signingKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(jwtSecret.trim()));
+                return;
+            } catch (RuntimeException exception) {
+                logger.warn("Configured JWT key is invalid; using an ephemeral signing key");
+            }
+        } else {
+            logger.warn("No unique JWT key configured; using an ephemeral signing key");
+        }
+        signingKey = Keys.secretKeyFor(SignatureAlgorithm.HS256);
+    }
+
     private Key getSigningKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(jwtSecret);
-        return Keys.hmacShaKeyFor(keyBytes);
+        return signingKey;
     }
 
     public String generateToken(Authentication authentication) {

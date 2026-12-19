@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ProductVisual } from '@/components/story/ProductVisual';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Plus, Pencil, Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
@@ -230,7 +231,8 @@ const AdminProducts = () => {
                   <TableCell className="font-code text-xs text-secondary">#{prod.id}</TableCell>
                   <TableCell>
                     <div className="flex items-center gap-3">
-                      <img
+                      <ProductVisual
+                  category={prod.category}
                         src={prod.imageUrl}
                         alt={prod.name}
                         className="h-12 w-12 rounded-lg object-cover border border-border shrink-0"

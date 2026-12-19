@@ -1,4 +1,5 @@
 import React, { useContext, useState } from 'react';
+import { ProductVisual } from '@/components/story/ProductVisual';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { ShoppingBag, Minus, Plus, Trash2, ArrowRight, ArrowLeft, AlertCircle } from 'lucide-react';
@@ -116,7 +117,8 @@ const Cart = () => {
                   exit={{ opacity: 0, x: -24, transition: { duration: 0.18 } }}
                   className="flex flex-col sm:flex-row sm:items-center gap-4 rounded-xl border border-border bg-surface p-4 shadow-xs"
                 >
-                  <img
+                  <ProductVisual
+                  category={item.category}
                     src={item.productImageUrl}
                     alt={item.productName}
                     className="h-24 w-24 shrink-0 rounded-lg object-cover border border-border"

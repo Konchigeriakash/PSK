@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Package, MessageCircle, Eye, CheckCircle2, Clock } from 'lucide-react';
 import API from '@/services/api';
-import { ORDER_STATUS_META, formatINR, getWhatsAppOrderLink } from '@/lib/utils';
+import { ORDER_STATUS_META, formatINR, getWhatsAppOrderLink, isLocalReview } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -155,7 +155,7 @@ const OrderHistory = () => {
                         >
                           <a href={getWhatsAppOrderLink(order)} target="_blank" rel="noopener noreferrer" onClick={() => markWhatsAppOpened(order)}>
                             <MessageCircle className="h-3.5 w-3.5" />
-                            WhatsApp
+                            {isLocalReview ? "Preview" : "WhatsApp"}
                           </a>
                         </Button>
                       </div>
@@ -230,7 +230,7 @@ const OrderHistory = () => {
                 <Button variant="whatsapp" asChild>
                   <a href={getWhatsAppOrderLink(selectedOrder)} target="_blank" rel="noopener noreferrer" onClick={() => markWhatsAppOpened(selectedOrder)}>
                     <MessageCircle className="h-4 w-4" />
-                    Send to WhatsApp
+                    {isLocalReview ? "Preview WhatsApp message" : "Send to WhatsApp"}
                   </a>
                 </Button>
               </DialogFooter>

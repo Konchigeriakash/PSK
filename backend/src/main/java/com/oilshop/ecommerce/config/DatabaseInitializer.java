@@ -6,12 +6,14 @@ import com.oilshop.ecommerce.model.User;
 import com.oilshop.ecommerce.repository.ProductRepository;
 import com.oilshop.ecommerce.repository.UserRepository;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
 
 @Component
+@ConditionalOnProperty(name = "app.demo.enabled", havingValue = "true")
 public class DatabaseInitializer implements CommandLineRunner {
 
     private final UserRepository userRepository;
@@ -36,7 +38,7 @@ public class DatabaseInitializer implements CommandLineRunner {
                     "919663136842"
             );
             userRepository.save(admin);
-            System.out.println("Default ADMIN user created: admin@oilshop.com / adminpassword");
+            System.out.println("Local demo administrator created.");
         }
 
         // Initialize default Customer user if none exists
@@ -49,7 +51,7 @@ public class DatabaseInitializer implements CommandLineRunner {
                     "919876543211"
             );
             userRepository.save(customer);
-            System.out.println("Default CUSTOMER user created: john@gmail.com / password123");
+            System.out.println("Local demo customer created.");
         }
 
         // Initialize default cold pressed oil products if none exist

@@ -12,6 +12,20 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: psk_ci
+          POSTGRES_USER: psk_ci
+          POSTGRES_PASSWORD: psk-ci-local-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U psk_ci -d psk_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     defaults:
       run:
         working-directory: backend
@@ -25,6 +39,28 @@ jobs:
           cache-dependency-path: backend/pom.xml
       - name: Maven verification
         run: mvn -B verify
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify local API workflows
+        working-directory: .
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://127.0.0.1:5432/psk_ci
+          SPRING_DATASOURCE_USERNAME: psk_ci
+          SPRING_DATASOURCE_PASSWORD: psk-ci-local-only
+          APP_DEMO_ENABLED: 'true'
+          APP_WHATSAPP_STORE_NUMBER: '00000000000'
+        run: |
+          export APP_JWT_SECRET="$(openssl rand -base64 48)"
+          java -jar backend/target/ecommerce-0.0.1-SNAPSHOT.jar > /tmp/psk-ci.log 2>&1 &
+          api_pid=$!
+          trap 'status=$?; kill "$api_pid" 2>/dev/null || true; if [ "$status" -ne 0 ]; then cat /tmp/psk-ci.log; fi' EXIT
+          for attempt in $(seq 1 60); do
+            if curl -fsS "http://127.0.0.1:8081/api/products" | grep -q '"stockQuantity"'; then break; fi
+            sleep 1
+          done
+          curl -fsS "http://127.0.0.1:8081/api/products" | grep -q '"stockQuantity"'
+          node backend/scripts/smoke-local.mjs
 
   frontend:
     runs-on: ubuntu-latest
