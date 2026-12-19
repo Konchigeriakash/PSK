@@ -71,9 +71,12 @@ jobs:
         run: |
           if [ ! -f docs/images/storefront.jpg ]; then
             google-chrome --headless --no-sandbox --disable-dev-shm-usage --hide-scrollbars --window-size=1280,900 --virtual-time-budget=5000 --screenshot=/tmp/psk.png http://127.0.0.1:5173/
-            convert /tmp/psk.png -quality 65 /tmp/psk.jpg
-            python3 - <<'PY'
+            python3 -m venv /tmp/psk-capture
+            /tmp/psk-capture/bin/pip -q install Pillow==11.3.0
+            /tmp/psk-capture/bin/python - <<'PY'
           import base64
+          from PIL import Image
+          Image.open('/tmp/psk.png').convert('RGB').save('/tmp/psk.jpg', quality=65)
           data = base64.b64encode(open('/tmp/psk.jpg', 'rb').read()).decode()
           for i in range(0, len(data), 12000):
               print(f'PSK_CAPTURE_{i // 12000}:{data[i:i+12000]}')
