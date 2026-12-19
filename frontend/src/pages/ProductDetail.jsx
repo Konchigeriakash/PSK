@@ -31,6 +31,8 @@ const ProductDetail = () => {
   const [product, setProduct] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [message, setMessage] = useState(null);
   const [showSpecView, setShowSpecView] = useState(false);
 
@@ -38,21 +40,24 @@ const ProductDetail = () => {
   const { user } = useContext(AuthContext);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchProduct = async () => {
       setLoading(true);
       setProduct(null);
+      setFetchError(false);
       setQuantity(1);
       try {
-        const response = await API.get(`/api/products/${id}`);
-        setProduct(response.data);
+        const response = await API.get(`/api/products/${id}`, { signal: controller.signal, timeout: 70000 });
+        if (!controller.signal.aborted) setProduct(response.data);
       } catch (error) {
-        console.error('Error fetching product details:', error);
+        if (!controller.signal.aborted && error.response?.status !== 404) setFetchError(true);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
     fetchProduct();
-  }, [id]);
+    return () => controller.abort();
+  }, [id, retry]);
 
   const handleAddToCart = async () => {
     if (!user) {
@@ -90,6 +95,17 @@ const ProductDetail = () => {
             <Skeleton className="h-12 w-full" />
           </div>
         </div>
+      </div>
+    );
+  }
+
+  if (fetchError) {
+    return (
+      <div className="psk-container py-20 text-center space-y-4">
+        <h1 className="font-heading text-3xl text-primary">The catalog is temporarily unavailable</h1>
+        <p className="text-secondary">The store service may be starting up. Try loading the product again.</p>
+        <Button onClick={() => setRetry(value => value + 1)}>Try again</Button>
+        <Link className="block text-sm underline" to="/#shop">Back to Shop</Link>
       </div>
     );
   }
