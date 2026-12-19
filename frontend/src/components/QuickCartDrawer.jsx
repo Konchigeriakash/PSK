@@ -1,7 +1,9 @@
 import React, { useContext } from 'react';
+import { ProductVisual } from '@/components/story/ProductVisual';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Minus, Plus, ShoppingBag, Trash2, ArrowRight } from 'lucide-react';
+import { AuthContext } from '@/context/AuthContext';
 import { CartContext } from '@/context/CartContext';
 import { formatINR } from '@/lib/utils';
 import {
@@ -15,7 +17,8 @@ import { Button } from '@/components/ui/button';
 import { PixelClickSpark } from '@/components/pixel/PixelClickSpark';
 
 export function QuickCartDrawer({ open, onOpenChange }) {
-  const { cart, updateQuantity, removeFromCart, getCartCount } = useContext(CartContext);
+  const { cart, loading, errorMessage, fetchCart, updateQuantity, removeFromCart, getCartCount } = useContext(CartContext);
+  const { user } = useContext(AuthContext);
   const navigate = useNavigate();
   const count = getCartCount();
 
@@ -41,7 +44,8 @@ export function QuickCartDrawer({ open, onOpenChange }) {
         </SheetHeader>
 
         <div className="flex-1 overflow-y-auto px-6 py-4">
-          {cart.items.length === 0 ? (
+          {errorMessage && <div role="alert" className="mb-4 rounded-lg border border-error/30 p-3 text-sm text-status-error">{errorMessage} <button type="button" onClick={fetchCart} className="underline">Retry</button></div>}
+          {loading ? <p role="status">Loading your cart…</p> : cart.items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center py-12 space-y-4">
               <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-border bg-muted text-secondary">
                 <ShoppingBag className="h-6 w-6" />
@@ -49,11 +53,11 @@ export function QuickCartDrawer({ open, onOpenChange }) {
               <div className="space-y-1">
                 <p className="font-heading text-lg font-medium text-primary">Your cart is empty</p>
                 <p className="text-sm text-secondary max-w-[240px]">
-                  Select any wood-pressed oil from the catalog to start an order.
+                  {user ? "Select any wood-pressed oil from the catalog to start an order." : "Log in to save oils and view your cart."}
                 </p>
               </div>
               <Button variant="outline" onClick={() => onOpenChange(false)} asChild>
-                <Link to="/">Browse Catalog</Link>
+                <Link to={user ? "/#shop" : "/login"}>{user ? "Browse Catalog" : "Log in"}</Link>
               </Button>
             </div>
           ) : (
@@ -68,7 +72,8 @@ export function QuickCartDrawer({ open, onOpenChange }) {
                     exit={{ opacity: 0, x: 24, transition: { duration: 0.18 } }}
                     className="flex gap-3.5 rounded-xl border border-border bg-body p-3"
                   >
-                    <img
+                    <ProductVisual
+                  category={item.category}
                       src={item.productImageUrl}
                       alt={item.productName}
                       className="h-16 w-16 shrink-0 rounded-lg object-cover border border-border"

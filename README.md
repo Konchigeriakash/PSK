@@ -6,9 +6,17 @@ A full-stack storefront built for **Parvati Shankar Cold Pressed Edible Oil Unit
 
 **[View the live storefront](https://psk-three.vercel.app/)** · [Frontend](frontend/) · [Backend](backend/) · [API collection](backend/postman/postman_collection.json)
 
+## Storefront preview
+
+![Parvati Shankar Oils cinematic storefront](docs/images/cinematic.png)
+
+Scroll-driven storefront with five locally bundled illustrative oil-making scenes.
+
+The storefront supports responsive chapter scrolling, product filtering, customer-only signup, cash-on-delivery checkout, and simulated WhatsApp message previews on loopback. Checkout uses conditional stock updates and per-customer cart locking.
+
 ## Portfolio engineering upgrade
 
-The [completed engineering branch](https://github.com/Konchigeriakash/PSK/tree/phase-h/psk-portfolio) contains a separate Docker demo and reliability/security improvements. The live storefront above currently runs the existing production version.
+The [completed engineering branch](https://github.com/Konchigeriakash/PSK/tree/phase-h/psk-portfolio) contains a separate Docker demo and reliability/security improvements. That branch remains a separate demonstration of the research and benchmark work.
 
 [Upgrade README](https://github.com/Konchigeriakash/PSK/blob/phase-h/psk-portfolio/README.md) · [Design decisions](https://github.com/Konchigeriakash/PSK/blob/phase-h/psk-portfolio/docs/DESIGN_DECISIONS.md) · [Performance report](https://github.com/Konchigeriakash/PSK/blob/phase-h/psk-portfolio/docs/PERFORMANCE.md) · [Review PR](https://github.com/Konchigeriakash/PSK/pull/9)
 
@@ -90,7 +98,7 @@ Prerequisites: JDK 17, Maven 3.9, Node.js 22.12 or newer, and PostgreSQL.
    CREATE DATABASE cold_pressed_oil_db;
    ```
 
-3. Set your local database credentials and a unique Base64-encoded JWT signing key (at least 32 random bytes) in environment variables. See the configuration table below. From one terminal, run:
+3. Set your local database credentials and a unique Base64-encoded JWT signing key (at least 32 random bytes) in environment variables. Set `APP_DEMO_ENABLED=true` only for a disposable local database to enable the example catalog and demo accounts. See the configuration table below. From one terminal, run:
 
    ```bash
    cd backend
@@ -107,7 +115,7 @@ Prerequisites: JDK 17, Maven 3.9, Node.js 22.12 or newer, and PostgreSQL.
 
 Open [http://localhost:5173](http://localhost:5173). The API runs on port `8081`. Register a customer account and explore the local catalog. Windows users can also run `start-psk.bat` to open both servers.
 
-Use a local database for demo accounts, checkout testing and administrative actions.
+Use a local database for demo accounts, checkout testing and administrative actions. With demo mode enabled, use `john@gmail.com` / `password123` for the customer and `admin@oilshop.com` / `adminpassword` for the administrator. On loopback, the WhatsApp action displays a local message preview without opening WhatsApp.
 
 ### Configuration
 
@@ -116,11 +124,12 @@ Use a local database for demo accounts, checkout testing and administrative acti
 | `SPRING_DATASOURCE_URL` | JDBC URL, e.g. `jdbc:postgresql://localhost:5432/cold_pressed_oil_db` |
 | `SPRING_DATASOURCE_USERNAME` | Your PostgreSQL user |
 | `SPRING_DATASOURCE_PASSWORD` | Your PostgreSQL password |
-| `APP_JWT_SECRET` | Unique Base64 signing key |
+| `APP_JWT_SECRET` | Unique Base64 signing key (required for stable sessions across restarts) |
+| `APP_DEMO_ENABLED` | Defaults to false. Set true only on disposable local databases. |
 | `APP_WHATSAPP_STORE_NUMBER` | Store number in international format |
 | `VITE_API_URL` | Backend origin, default `http://localhost:8081` |
 
-Configure backend secrets on the server and never place them in frontend environment variables or commit them. Configure production credentials independently of local test accounts.
+Configure backend secrets on the server and never place them in frontend environment variables or commit them. Configure production credentials independently of local test accounts. Outside demo mode, the default seeded passwords cannot authenticate and public signup cannot grant administrator privileges. An absent or invalid signing key falls back to a per-process random key, which requires users to sign in again after restart.
 
 ## API overview
 
@@ -146,7 +155,9 @@ npm run lint
 npm run build
 ```
 
-GitHub Actions verifies the Maven build and runs frontend lint and production build checks.
+GitHub Actions verifies the Maven security regression tests, exercises the local API with PostgreSQL, and runs frontend lint and production build checks.
+
+Run `node backend/scripts/smoke-local.mjs` from the repository root against a disposable demo-enabled API for the same automated CI smoke checks.
 
 Import [the Postman collection](backend/postman/postman_collection.json) and target the local API to exercise authentication, product, cart, order, and admin routes. A previous saved Newman run recorded 50 assertions with no failures.
 

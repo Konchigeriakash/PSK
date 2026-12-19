@@ -146,3 +146,62 @@
     background-clip: initial;
   }
 }
+/* A scroll-scrubbed film, with a readable still-scene layout for reduced motion. */
+.psk-film { position: relative; height: 485vh; background: #120d08; color: #fcf8ee; }
+.psk-film-anchor { position: absolute; top: 19.8%; scroll-margin-top: 0; }
+.psk-film-screen { position: sticky; top: 0; height: 100dvh; min-height: 480px; overflow: hidden; isolation: isolate; perspective: 1200px; }
+.psk-film-scene { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.psk-film-active { pointer-events: auto; }
+.psk-film-art { position: absolute; inset: -4%; transform-origin: center; }
+.psk-film-art img { width: 100%; height: 100%; object-fit: cover; }
+.psk-film-shade { position: absolute; inset: 0; background: linear-gradient(90deg,#100b07ef 0%,#100b07b0 35%,#100b0718 69%),linear-gradient(0deg,#100b07ef 0%,transparent 24%,transparent 85%,#100b0780 100%); }
+.psk-film-reverse .psk-film-shade { background: linear-gradient(270deg,#100b07f5 0%,#100b07a0 37%,#100b0714 70%),linear-gradient(0deg,#100b07ef 0%,transparent 25%); }
+.psk-film-copy { position: absolute; left: max(5vw, 28px); top: 48%; translate: 0 -50%; width: min(53vw, 740px); z-index: 1; }
+.psk-film-reverse .psk-film-copy { left: auto; right: max(5vw, 28px); width: min(48vw, 650px); }
+.psk-film-eyebrow { color: #f6c66a; font-size: .73rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 1.2rem; }
+.psk-film-copy h1,.psk-film-copy h2 { font-size: clamp(3rem, 7.2vw, 7.2rem); line-height: .99; letter-spacing: -.055em; font-weight: 400; }
+.psk-film-copy h1 em,.psk-film-copy h2 em { color: #f6c66a; font-weight: 400; }
+.psk-film-description { font-size: clamp(1rem, 1.4vw, 1.3rem); max-width: 35rem; line-height: 1.6; color: #f2e7d6; margin-top: 1.5rem; }
+.psk-film-facts { color: #e8bb72; margin-top: 1rem; font-size: .8rem; letter-spacing: .08em; }
+.psk-film-actions { display: flex; gap: .8rem; flex-wrap: wrap; margin-top: 1.6rem; }
+.psk-film-actions button { padding: .95rem 1.45rem; border: 1px solid #f6c66a; border-radius: 100px; background: #f6c66a; color: #1b1008; font-weight: 600; cursor: pointer; transition: background .2s,color .2s; }
+.psk-film-actions button + button { background: #1b10086e; color: #fcf8ee; border-color: #fdf1d0a0; }
+.psk-film-actions button:hover { background: #fff1d2; color: #1b1008; }
+.psk-film-nav { position: absolute; z-index: 3; inset: auto max(5vw, 28px) 28px; display: flex; align-items: center; gap: 1.5rem; border-top: 1px solid #fff6; padding-top: 14px; }
+.psk-film-nav button { display: flex; align-items: center; gap: .5rem; color: #eee3d5; font-size: .8rem; cursor: pointer; white-space: nowrap; }
+.psk-film-nav button span:first-child { font-size: .65rem; color: #ceb68d; }
+.psk-film-nav button[aria-current],.psk-film-nav button[aria-current] span:first-child { color: #f6c66a; }
+.psk-film-nav button:last-of-type { margin-left: auto; color: #f6c66a; }
+.psk-film-progress { height: 2px; position: absolute; top: -1px; left: 0; right: 0; background: #f6c66a; transform-origin: left; }
+.psk-film-motion { position: absolute; z-index: 5; right: 5vw; top: 100px; background: #100b07e0; border: 1px solid #f6c66a; border-radius: 50px; padding: .6rem 1rem; color: #fff; cursor: pointer; font-size: .8rem; }
+.psk-film-static { height: auto; }
+.psk-film-static .psk-film-screen { position: relative; height: auto; min-height: 0; overflow: visible; }
+.psk-film-static .psk-film-scene { position: relative; min-height: 82vh; pointer-events: auto; }
+.psk-film-static .psk-film-nav { display: none; }
+.psk-film-static .psk-film-anchor { top: 20%; }
+@media(max-width: 767px) {
+  .psk-film { height: 435vh; }
+  .psk-film-static { height: auto; }
+  .psk-film-screen { min-height: 520px; }
+  .psk-film-scene .psk-film-art { inset: -3% -10% 19%; }
+  .psk-film-scene .psk-film-shade { background: linear-gradient(0deg,#100b07 11%,#100b07ed 29%,#100b0755 58%,#100b0715 83%,#100b0788 100%); }
+  .psk-film-copy,.psk-film-reverse .psk-film-copy { left: 6vw; right: 6vw; top: auto; bottom: 100px; translate: none; width: auto; }
+  .psk-film-copy h1,.psk-film-copy h2 { font-size: clamp(2.6rem,11vw,4.2rem); }
+  .psk-film-eyebrow { font-size: .65rem; margin-bottom: .75rem; }
+  .psk-film-description { font-size: .95rem; line-height: 1.45; margin-top: .8rem; }
+  .psk-film-facts { margin-top: .65rem; }
+  .psk-film-actions { margin-top: .9rem; gap: .5rem; }
+  .psk-film-actions button { font-size: .76rem; padding: .7rem .95rem; }
+  .psk-film-nav { inset: auto 6vw 22px; justify-content: space-between; gap: .5rem; }
+  .psk-film-nav button span:nth-child(2) { display: none; }
+  .psk-film-nav button:last-of-type { margin-left: 0; }
+  .psk-film-static .psk-film-scene { min-height: 84vh; }
+  .psk-film-motion { top: 86px; }
+}
+@media(max-height: 690px) and (min-width: 768px) {
+  .psk-film-copy h1,.psk-film-copy h2 { font-size: clamp(2.8rem,9.2vh,5rem); }
+  .psk-film-copy { top: 53%; }
+  .psk-film-description { margin-top: .8rem; }
+}
+.psk-film-copy h1, .psk-film-copy h2 { color: #fcf8ee; text-shadow: 0 2px 26px #100b0790; }
+.psk-film-nav button:focus-visible, .psk-film-actions button:focus-visible, .psk-film-motion:focus-visible { outline: 2px solid #fff1d4; outline-offset: 4px; }

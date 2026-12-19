@@ -33,7 +33,9 @@ public class ProductService {
     }
 
     public ProductDTO getProductDTOById(Long id) {
-        return convertToDTO(getProductById(id));
+        Product product = getProductById(id);
+        if (!product.getIsActive()) throw new IllegalArgumentException("Product is not available");
+        return convertToDTO(product);
     }
 
     @Transactional
@@ -56,7 +58,7 @@ public class ProductService {
     @Transactional
     public ProductDTO updateProduct(Long id, ProductDTO productDTO) {
         validateProduct(productDTO);
-        Product product = getProductById(id);
+        Product product = getLockedProduct(id);
         product.setName(productDTO.getName());
         product.setDescription(productDTO.getDescription());
         product.setPricePerUnit(productDTO.getPricePerUnit());
@@ -73,7 +75,7 @@ public class ProductService {
 
     @Transactional
     public void deleteProduct(Long id) {
-        Product product = getProductById(id);
+        Product product = getLockedProduct(id);
         // Soft delete/deactivate to preserve order history references
         product.setIsActive(false);
         productRepository.save(product);
@@ -81,10 +83,15 @@ public class ProductService {
 
     @Transactional
     public ProductDTO updateStock(Long id, int stockQuantity) {
-        Product product = getProductById(id);
+        Product product = getLockedProduct(id);
         product.setStockQuantity(stockQuantity);
         Product saved = productRepository.save(product);
         return convertToDTO(saved);
+    }
+
+    private Product getLockedProduct(Long id) {
+        return productRepository.findLockedById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + id));
     }
 
     public ProductDTO convertToDTO(Product product) {

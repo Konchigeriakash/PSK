@@ -60,6 +60,10 @@ public class CartService {
 
     @Transactional
     public CartDTO addItemToCart(Long userId, Long productId, int quantity) {
+        User user = lockCartOwner(userId);
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("Quantity must be positive");
+        }
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + productId));
 
@@ -85,8 +89,6 @@ public class CartService {
             item.setQuantity(newQuantity);
             cartItemRepository.save(item);
         } else {
-            User user = userRepository.findById(userId)
-                    .orElseThrow(() -> new IllegalArgumentException("User not found with id: " + userId));
             CartItem item = new CartItem(user, product, quantity);
             cartItemRepository.save(item);
         }
@@ -96,6 +98,7 @@ public class CartService {
 
     @Transactional
     public CartDTO updateItemQuantity(Long userId, Long itemId, int quantity) {
+        lockCartOwner(userId);
         if (quantity <= 0) {
             return removeItemFromCart(userId, itemId);
         }
@@ -120,6 +123,7 @@ public class CartService {
 
     @Transactional
     public CartDTO removeItemFromCart(Long userId, Long itemId) {
+        lockCartOwner(userId);
         CartItem item = cartItemRepository.findById(itemId)
                 .orElseThrow(() -> new IllegalArgumentException("Cart item not found with id: " + itemId));
 
@@ -134,7 +138,13 @@ public class CartService {
 
     @Transactional
     public void clearCart(Long userId) {
+        lockCartOwner(userId);
         cartItemRepository.deleteByUserId(userId);
+    }
+
+    private User lockCartOwner(Long userId) {
+        return userRepository.findLockedById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found with id: " + userId));
     }
 
     public List<CartItem> getCartItemsForUser(Long userId) {

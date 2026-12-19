@@ -43,6 +43,13 @@ export const STORE_INFO = {
   mapUrl: 'https://www.google.com/maps/search/?api=1&query=Q7G2%2BC7M+Adur+Karnataka',
 };
 
+export const isLocalReview = typeof window !== 'undefined' && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+
+export function getStoreWhatsAppLink(message) {
+  const text = encodeURIComponent(message);
+  return isLocalReview ? `/whatsapp-preview?text=${text}` : `https://wa.me/${STORE_INFO.phoneRaw}?text=${text}`;
+}
+
 export function getWhatsAppOrderLink(order) {
   const itemsText = order.items.map((item) =>
     `- ${item.productName} (${item.productUnit}) x ${item.quantity} (₹${item.subtotal.toFixed(2)})`
@@ -68,5 +75,5 @@ ${order.phone}
 
 Thank you!`;
 
-  return `https://wa.me/${STORE_INFO.phoneRaw}?text=${encodeURIComponent(message)}`;
+  return getStoreWhatsAppLink(message);
 }

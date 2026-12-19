@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { ProductVisual } from '@/components/story/ProductVisual';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowLeft,
@@ -26,6 +27,7 @@ import { SpotlightCard } from '@/components/bits/ReactBits';
 
 const ProductDetail = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [product, setProduct] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -38,6 +40,8 @@ const ProductDetail = () => {
   useEffect(() => {
     const fetchProduct = async () => {
       setLoading(true);
+      setProduct(null);
+      setQuantity(1);
       try {
         const response = await API.get(`/api/products/${id}`);
         setProduct(response.data);
@@ -52,8 +56,7 @@ const ProductDetail = () => {
 
   const handleAddToCart = async () => {
     if (!user) {
-      setMessage({ type: 'error', text: 'Please login to add products to your cart.' });
-      setTimeout(() => setMessage(null), 3200);
+      navigate('/login?add=true', { state: { returnTo: `/products/${id}` } });
       return;
     }
 
@@ -128,7 +131,8 @@ const ProductDetail = () => {
               pixelColor="#261a10"
               className="aspect-[4/4] rounded-xl"
               firstContent={
-                <img
+                <ProductVisual
+                  category={product.category}
                   src={product.imageUrl}
                   alt={product.name}
                   className="h-full w-full object-cover"
@@ -263,7 +267,7 @@ const ProductDetail = () => {
               <PixelClickSpark className="w-full">
                 <Button variant="amber" size="lg" onClick={handleAddToCart} className="w-full">
                   <ShoppingCart className="h-4 w-4" />
-                  Add to Shopping Cart
+                  {user ? "Add to Shopping Cart" : "Log in to add to cart"}
                 </Button>
               </PixelClickSpark>
             </div>

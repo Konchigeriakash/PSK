@@ -7,6 +7,7 @@ import { Input, Label } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { PixelOilMatrix } from '@/components/pixel/PixelOilMatrix';
 import { PixelBrandMark } from '@/components/pixel/PixelBrandMark';
+import { isLocalReview } from '@/lib/utils';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -23,6 +24,8 @@ const Login = () => {
     const params = new URLSearchParams(location.search);
     if (params.get('expired')) {
       setInfoMsg('Your session has expired. Please log in again.');
+    } else if (params.get('add')) {
+      setInfoMsg('Log in to save this oil to your cart.');
     } else if (params.get('signup') === 'success') {
       setInfoMsg('Account created successfully. Please log in.');
     }
@@ -33,10 +36,11 @@ const Login = () => {
       if (user.role === 'ADMIN') {
         navigate('/admin/dashboard');
       } else {
-        navigate('/');
+        const returnTo = location.state?.returnTo;
+        navigate(typeof returnTo === 'string' && /^\/products\/\d+$/.test(returnTo) ? returnTo : '/', { replace: true });
       }
     }
-  }, [user, navigate]);
+  }, [user, navigate, location.state]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -78,7 +82,7 @@ const Login = () => {
             </div>
           </div>
 
-          <div className="relative z-10 mt-8 rounded-xl border border-[#3b2c1d] bg-[#221910]/90 p-4 space-y-2.5">
+          {isLocalReview && <div className="relative z-10 mt-8 rounded-xl border border-[#3b2c1d] bg-[#221910]/90 p-4 space-y-2.5">
             <p className="font-code text-xs uppercase tracking-wider text-[#d49b28]">
               Quick Demo Fill
             </p>
@@ -100,7 +104,7 @@ const Login = () => {
                 <span className="font-code text-[11px] text-[#b39d82]">admin@oilshop.com</span>
               </button>
             </div>
-          </div>
+          </div>}
         </div>
 
         {/* Right Form */}
