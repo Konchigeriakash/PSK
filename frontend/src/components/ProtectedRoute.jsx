@@ -3,7 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { AuthContext } from '@/context/AuthContext';
 import { Skeleton } from '@/components/ui/input';
 
-const ProtectedRoute = ({ children, adminOnly = false }) => {
+const ProtectedRoute = ({ children, adminOnly = false, customerOnly = false }) => {
   const { user, loading } = useContext(AuthContext);
 
   if (loading) {
@@ -20,6 +20,10 @@ const ProtectedRoute = ({ children, adminOnly = false }) => {
   }
 
   if (adminOnly && user.role !== 'ADMIN') {
+    return <Navigate to="/" replace />;
+  }
+
+  if (customerOnly && user.role !== 'CUSTOMER') {
     return <Navigate to="/" replace />;
   }
 
