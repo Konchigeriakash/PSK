@@ -39,6 +39,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.password=psk-test-only",
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.jpa.show-sql=false",
+        "app.rate-limit.auth-max=300",
         "app.jwt.secret=cHNrLWNoYXJhY3Rlcml6YXRpb24tdGVzdC1vbmx5LWtleS0yMDI2"
 })
 @AutoConfigureMockMvc
