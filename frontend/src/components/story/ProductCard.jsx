@@ -34,12 +34,12 @@ export function ProductCard({ product, index = 0, onAddToCart, addedRecently = f
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 0.5, delay: Math.min(index * 0.08, 0.24), ease: [0.16, 1, 0.3, 1] }}
-      className="group flex h-full flex-col overflow-hidden rounded-[22px] border border-[#15100A]/8 bg-white shadow-[0_6px_28px_rgba(21,16,10,0.06)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_36px_rgba(21,16,10,0.1)]"
+      className="group flex h-full flex-col overflow-hidden rounded-[12px] border border-[#15100A]/12 bg-white shadow-[0_6px_28px_rgba(21,16,10,0.06)] transition-[transform,box-shadow] duration-300 motion-safe:hover:-translate-y-1 hover:shadow-[0_14px_36px_rgba(21,16,10,0.1)]"
     >
       {/* Top Visual Stage */}
       <Link
         to={`/products/${product.id}`}
-        className="relative flex h-[256px] w-full items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_50%_46%,#FCF8EE_0%,#EFE3C6_68%,#E2CFAA_100%)]"
+        className="relative flex h-[280px] w-full items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_30%,#FCF8EE_0%,#E8D7B4_75%,#D8BC86_100%)]"
       >
         <span className="absolute left-4 top-4 z-10 rounded-full bg-[#15100A] px-3.5 py-1 font-story-sans text-[12px] font-medium text-[#FCF8EE]">
           {badgeLabel}

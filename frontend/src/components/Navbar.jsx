@@ -56,9 +56,12 @@ const Navbar = () => {
     setMobileMenuOpen(false);
     if (isHomePage) {
       e.preventDefault();
-      const target = document.querySelector(hash);
+      let target = document.querySelector(hash);
+      if (hash === '#the-process' && (!target || !target.getClientRects().length)) {
+        target = document.querySelector('#mobile-story-panel');
+      }
       if (target) {
-        target.scrollIntoView({ behavior: 'smooth' });
+        target.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
       }
     }
   };

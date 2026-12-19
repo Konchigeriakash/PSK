@@ -1,26 +1,23 @@
 import React from 'react';
 import { motion, useTransform } from 'motion/react';
-import plateHeroSvg from '@/assets/figma/plate-hero.svg';
+import heroCinematic from '@/assets/figma/hero-cinematic.webp';
 import plateSeedsSvg from '@/assets/figma/plate-seeds.svg';
 
 /**
- * Plate 1: Hero — Flowing golden oil stream & concentric pool (from Figma node 5:62)
+ * Plate 1: Hero — Photographic oil pour with scroll-linked camera movement.
  */
-export function PlateHero({ className = '' }) {
+export function PlateHero({ progress, animated = false, className = '' }) {
+  const scale = useTransform(progress, [0, 0.16], [1, 1.12]);
+  const pan = useTransform(progress, [0, 0.16], ['0%', '-2%']);
   return (
     <div className={`relative h-full w-full overflow-hidden bg-[#0E0A06] ${className}`}>
-      <img
-        src={plateHeroSvg}
+      <motion.img
+        src={heroCinematic}
         alt=""
         aria-hidden="true"
-        className="h-full w-full object-cover object-center select-none pointer-events-none"
-      />
-      {/* Subtle warm ambient pulse over the golden pool */}
-      <motion.div
-        aria-hidden="true"
-        animate={{ opacity: [0.35, 0.55, 0.35] }}
-        transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-        className="pointer-events-none absolute right-[8%] bottom-[8%] h-[34%] w-[46%] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(232,169,59,0.22),transparent_70%)] blur-xl"
+        fetchPriority="high"
+        style={animated ? { scale, x: pan } : undefined}
+        className="h-full w-full object-cover object-[78%_center] md:object-center select-none pointer-events-none"
       />
     </div>
   );

@@ -1,7 +1,7 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation, useNavigationType } from 'react-router-dom';
 import { Theme } from '@astryxdesign/core/theme';
-import { MotionConfig, AnimatePresence, motion } from 'motion/react';
+import { MotionConfig, AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { themes, defaultThemeSlug } from './astryx-themes';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
@@ -24,15 +24,19 @@ import AdminOrders from './pages/AdminOrders';
 
 function AnimatedRoutes() {
   const location = useLocation();
+  const navigationType = useNavigationType();
+  const reducedMotion = useReducedMotion();
 
   return (
-    <AnimatePresence mode="wait">
+    <AnimatePresence mode="wait" onExitComplete={() => {
+      if (!location.hash && navigationType !== 'POP') window.scrollTo({ top: 0, behavior: 'instant' });
+    }}>
       <motion.div
         key={location.pathname}
-        initial={{ opacity: 0, y: 8 }}
+        initial={reducedMotion ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -6 }}
-        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+        exit={reducedMotion ? { opacity: 1 } : { opacity: 0, y: -8 }}
+        transition={{ duration: reducedMotion ? 0 : 0.34, ease: [0.22, 1, 0.36, 1] }}
       >
         <Routes location={location}>
           <Route path="/" element={<Home />} />

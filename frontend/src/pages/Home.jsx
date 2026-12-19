@@ -182,7 +182,7 @@ const Home = () => {
   const scrollToShop = () => {
     const el = document.getElementById('shop');
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+      el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     }
   };
 

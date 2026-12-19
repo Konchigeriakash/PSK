@@ -115,6 +115,25 @@
   }
 }
 
+@media (min-width: 768px) and (max-height: 800px) {
+  .psk-cinema-copy {
+    padding-block: 90px 86px;
+  }
+  .psk-cinema-copy h1 {
+    font-size: clamp(3rem, 10.5vh, 6rem);
+  }
+  .psk-cinema-copy h2 {
+    font-size: clamp(2.4rem, 7.8vh, 4.5rem);
+  }
+  .psk-cinema-copy p {
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .psk-cinema-copy > div > :not(:first-child) {
+    margin-block-start: 12px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
