@@ -35,9 +35,28 @@ public class OrderService {
     }
 
     @Transactional
-    public OrderResponse placeOrder(Long userId, OrderRequest orderRequest) {
+    public OrderResponse placeOrder(Long userId, OrderRequest orderRequest, String checkoutKey) {
         User user = userRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new BusinessRuleException("User not found"));
+
+        String pMode = orderRequest.getPaymentMode();
+        pMode = pMode == null || pMode.trim().isEmpty() ? "COD" : pMode.trim();
+        if (!pMode.equals("COD") && !pMode.equals("RAZORPAY")) {
+            throw new BusinessRuleException("Unsupported payment mode");
+        }
+
+        if (checkoutKey != null) {
+            var previous = orderRepository.findByUserIdAndCheckoutKey(userId, checkoutKey);
+            if (previous.isPresent()) {
+                Order order = previous.get();
+                if (!order.getDeliveryAddress().equals(orderRequest.getDeliveryAddress())
+                        || !order.getPhone().equals(orderRequest.getPhone())
+                        || !order.getPaymentMode().equals(pMode)) {
+                    throw new CheckoutConflictException("Checkout key already used with different order details");
+                }
+                return convertToResponse(order);
+            }
+        }
 
         // Lock products in ID order before loading cart entities to prevent overselling and lock cycles.
         for (Long productId : cartItemRepository.findProductIdsByUserId(userId)) {
@@ -64,18 +83,9 @@ public class OrderService {
         }
         BigDecimal totalAmount = total.setScale(2, RoundingMode.HALF_UP);
 
-        String pMode = orderRequest.getPaymentMode();
-        if (pMode == null || pMode.trim().isEmpty()) {
-            pMode = "COD";
-        } else {
-            pMode = pMode.trim();
-            if (!pMode.equals("COD") && !pMode.equals("RAZORPAY")) {
-                throw new BusinessRuleException("Unsupported payment mode");
-            }
-        }
-
         Order order = new Order(user, totalAmount, orderRequest.getDeliveryAddress(), orderRequest.getPhone(), pMode);
         order.setStatus(OrderStatus.PLACED);
+        order.setCheckoutKey(checkoutKey);
 
         for (CartItem item : cartItems) {
             Product product = item.getProduct();

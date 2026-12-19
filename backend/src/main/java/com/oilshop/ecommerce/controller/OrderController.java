@@ -6,6 +6,7 @@ import com.oilshop.ecommerce.security.UserPrincipal;
 import com.oilshop.ecommerce.service.OrderService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -28,8 +29,10 @@ public class OrderController {
 
     @PostMapping
     public ResponseEntity<?> placeOrder(@AuthenticationPrincipal UserPrincipal currentUser,
-                                        @Valid @RequestBody OrderRequest orderRequest) {
-        return ResponseEntity.ok(orderService.placeOrder(currentUser.getId(), orderRequest));
+                                        @Valid @RequestBody OrderRequest orderRequest,
+                                        @RequestHeader(value = "Idempotency-Key", required = false)
+                                        @Pattern(regexp = "[A-Za-z0-9_-]{1,64}") String checkoutKey) {
+        return ResponseEntity.ok(orderService.placeOrder(currentUser.getId(), orderRequest, checkoutKey));
     }
 
     @GetMapping("/my")

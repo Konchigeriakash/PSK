@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "orders")
+@Table(name = "orders", uniqueConstraints = @UniqueConstraint(name = "uk_order_user_checkout_key", columnNames = {"user_id", "checkout_key"}))
 public class Order {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -21,6 +21,9 @@ public class Order {
 
     @Column(name = "total_amount", nullable = false, precision = 30, scale = 2)
     private BigDecimal totalAmount;
+
+    @Column(name = "checkout_key", length = 64, updatable = false)
+    private String checkoutKey;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -73,6 +76,7 @@ public class Order {
     public void setId(Long id) { this.id = id; }
     public User getUser() { return user; }
     public void setUser(User user) { this.user = user; }
+    public void setCheckoutKey(String checkoutKey) { this.checkoutKey = checkoutKey; }
     public BigDecimal getTotalAmount() { return totalAmount; }
     public void setTotalAmount(BigDecimal totalAmount) { this.totalAmount = totalAmount; }
     public OrderStatus getStatus() { return status; }

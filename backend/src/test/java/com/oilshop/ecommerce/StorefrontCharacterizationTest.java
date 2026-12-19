@@ -346,6 +346,30 @@ class StorefrontCharacterizationTest {
         assertEquals(0, stockOf(product));
     }
 
+    @Test
+    void repeatedCheckoutKeyReturnsSameOrderAndRejectsDifferentDetails() throws Exception {
+        String customer = createCustomer();
+        long product = createProduct(adminToken, "Fixture retry " + UUID.randomUUID(), 10.00, 5);
+        addToCart(customer, product, 2);
+        String key = UUID.randomUUID().toString();
+        var first = read(mvc.perform(authorized(post("/api/orders"), customer)
+                        .header("Idempotency-Key", key).contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(orderBody())))
+                .andExpect(status().isOk()).andReturn());
+        mvc.perform(authorized(post("/api/orders"), customer)
+                        .header("Idempotency-Key", key).contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(orderBody())))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(first.path("id").asLong()));
+        mvc.perform(authorized(post("/api/orders"), customer)
+                        .header("Idempotency-Key", key).contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of("deliveryAddress", "Changed address",
+                                "phone", PHONE, "paymentMode", "COD"))))
+                .andExpect(status().isConflict());
+        assertEquals(3, stockOf(product));
+        mvc.perform(authorized(get("/api/orders/my"), customer))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+    }
+
     private String uniqueEmail() {
         return "fixture-" + UUID.randomUUID() + "@example.test";
     }

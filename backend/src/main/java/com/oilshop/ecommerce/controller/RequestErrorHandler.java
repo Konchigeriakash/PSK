@@ -1,6 +1,7 @@
 package com.oilshop.ecommerce.controller;
 
 import com.oilshop.ecommerce.service.BusinessRuleException;
+import com.oilshop.ecommerce.service.CheckoutConflictException;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -37,6 +38,11 @@ public class RequestErrorHandler {
     @ExceptionHandler(SecurityException.class)
     public ResponseEntity<Map<String, Object>> forbidden() {
         return error(HttpStatus.FORBIDDEN, "Access denied");
+    }
+
+    @ExceptionHandler(CheckoutConflictException.class)
+    public ResponseEntity<Map<String, Object>> checkoutConflict(CheckoutConflictException ex) {
+        return error(HttpStatus.CONFLICT, ex.getMessage());
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
