@@ -1,5 +1,7 @@
 package com.oilshop.ecommerce.dto;
 
+import java.math.BigDecimal;
+
 import java.time.LocalDateTime;
 import jakarta.validation.constraints.*;
 
@@ -11,8 +13,8 @@ public class ProductDTO {
     private String category;
     @NotBlank @Size(max = 10000)
     private String description;
-    @NotNull @Positive
-    private Double pricePerUnit;
+    @NotNull @Positive @Digits(integer = 15, fraction = 2)
+    private BigDecimal pricePerUnit;
     @NotBlank @Size(max = 80)
     private String unit;
     @NotNull @PositiveOrZero
@@ -25,7 +27,7 @@ public class ProductDTO {
 
     public ProductDTO() {}
 
-    public ProductDTO(Long id, String name, String category, String description, Double pricePerUnit, String unit, Integer stockQuantity, String imageUrl, Boolean isActive, LocalDateTime createdAt, LocalDateTime updatedAt) {
+    public ProductDTO(Long id, String name, String category, String description, BigDecimal pricePerUnit, String unit, Integer stockQuantity, String imageUrl, Boolean isActive, LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.id = id;
         this.name = name;
         this.category = category;
@@ -48,8 +50,8 @@ public class ProductDTO {
     public void setCategory(String category) { this.category = category; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
-    public Double getPricePerUnit() { return pricePerUnit; }
-    public void setPricePerUnit(Double pricePerUnit) { this.pricePerUnit = pricePerUnit; }
+    public BigDecimal getPricePerUnit() { return pricePerUnit; }
+    public void setPricePerUnit(BigDecimal pricePerUnit) { this.pricePerUnit = pricePerUnit; }
     public String getUnit() { return unit; }
     public void setUnit(String unit) { this.unit = unit; }
     public Integer getStockQuantity() { return stockQuantity; }

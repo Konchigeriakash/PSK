@@ -59,10 +59,10 @@ public class OrderService {
                 throw new BusinessRuleException("Insufficient stock for product: " + product.getName() +
                         " (Available: " + product.getStockQuantity() + ")");
             }
-            total = total.add(BigDecimal.valueOf(product.getPricePerUnit())
+            total = total.add(product.getPricePerUnit()
                     .multiply(BigDecimal.valueOf(item.getQuantity())));
         }
-        double totalAmount = total.setScale(2, RoundingMode.HALF_UP).doubleValue();
+        BigDecimal totalAmount = total.setScale(2, RoundingMode.HALF_UP);
 
         String pMode = orderRequest.getPaymentMode();
         if (pMode == null || pMode.trim().isEmpty()) {

@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -37,13 +38,10 @@ public class DashboardService {
                 .filter(o -> o.getStatus() == OrderStatus.PLACED)
                 .count();
 
-        double totalRevenue = orderRepository.findAll().stream()
+        BigDecimal totalRevenue = orderRepository.findAll().stream()
                 .filter(o -> o.getStatus() != OrderStatus.CANCELLED)
-                .mapToDouble(o -> o.getTotalAmount())
-                .sum();
-
-        // Round to 2 decimal places
-        totalRevenue = Math.round(totalRevenue * 100.0) / 100.0;
+                .map(o -> o.getTotalAmount())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         // Threshold of 10 items considered low stock
         List<ProductDTO> lowStockProducts = productRepository.findAll().stream()

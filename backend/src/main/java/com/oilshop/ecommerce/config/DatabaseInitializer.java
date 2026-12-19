@@ -11,6 +11,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
@@ -65,7 +66,7 @@ public class DatabaseInitializer implements CommandLineRunner {
             Product groundnut = new Product(
                     "Wood-Pressed Groundnut Oil (1 Litre)",
                     "Traditional wood-pressed groundnut oil, extracted from premium quality handpicked peanuts. 100% natural, unrefined, and chemical-free. Great for everyday cooking and deep frying.",
-                    280.0,
+                    new BigDecimal("280.00"),
                     "1L",
                     50,
                     "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=500&auto=format&fit=crop&q=60",
@@ -76,7 +77,7 @@ public class DatabaseInitializer implements CommandLineRunner {
             Product coconut = new Product(
                     "Cold-Pressed Coconut Oil (1 Litre)",
                     "Extracted from sun-dried sulfur-free copra using a wooden press. Retains organic aroma and natural nutrients. Perfect for cooking, baking, skin, and hair care.",
-                    320.0,
+                    new BigDecimal("320.00"),
                     "1L",
                     30,
                     "https://images.unsplash.com/photo-1622484211140-736a972624b7?w=500&auto=format&fit=crop&q=60",
@@ -87,7 +88,7 @@ public class DatabaseInitializer implements CommandLineRunner {
             Product sesame = new Product(
                     "Wood-Pressed Sesame Oil (1 Litre)",
                     "Also known as Gingelly oil. Extracted from premium sesame seeds with a hint of palm jaggery during pressing to maintain stability. Highly rich in antioxidants.",
-                    420.0,
+                    new BigDecimal("420.00"),
                     "1L",
                     20,
                     "https://images.unsplash.com/photo-1590540179852-21102545e23a?w=500&auto=format&fit=crop&q=60",
@@ -98,7 +99,7 @@ public class DatabaseInitializer implements CommandLineRunner {
             Product mustard = new Product(
                     "Cold-Pressed Mustard Oil (1 Litre)",
                     "Cold-pressed mustard oil with a pungent aroma and high smoke point. Excellent for traditional Indian pickling and cooking. Rich in Omega-3 fatty acids.",
-                    240.0,
+                    new BigDecimal("240.00"),
                     "1L",
                     5, // Low stock on purpose to test alerts!
                     "https://images.unsplash.com/photo-1471193945509-9ad0617afabf?w=500&auto=format&fit=crop&q=60",

@@ -118,7 +118,7 @@ public class ProductService {
         if (isBlank(productDTO.getDescription())) {
             throw new IllegalArgumentException("Product description is required");
         }
-        if (productDTO.getPricePerUnit() == null || !Double.isFinite(productDTO.getPricePerUnit()) || productDTO.getPricePerUnit() <= 0) {
+        if (productDTO.getPricePerUnit() == null || productDTO.getPricePerUnit().signum() <= 0 || productDTO.getPricePerUnit().stripTrailingZeros().scale() > 2 || productDTO.getPricePerUnit().precision() - productDTO.getPricePerUnit().scale() > 15) {
             throw new IllegalArgumentException("Price per unit must be greater than 0");
         }
         if (isBlank(productDTO.getUnit())) {

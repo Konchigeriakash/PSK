@@ -51,11 +51,11 @@ public class CartService {
                 .collect(Collectors.toList());
 
         BigDecimal total = itemDTOs.stream()
-                .map(item -> BigDecimal.valueOf(item.getProductPrice())
+                .map(item -> item.getProductPrice()
                         .multiply(BigDecimal.valueOf(item.getQuantity())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        return new CartDTO(userId, itemDTOs, total.setScale(2, RoundingMode.HALF_UP).doubleValue());
+        return new CartDTO(userId, itemDTOs, total.setScale(2, RoundingMode.HALF_UP));
     }
 
     @Transactional

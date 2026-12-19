@@ -330,6 +330,22 @@ class StorefrontCharacterizationTest {
                 .andReturn().getResponse().getStatus();
     }
 
+    @Test
+    void decimalPricingPreservesCartAndOrderTotals() throws Exception {
+        String customer = createCustomer();
+        long product = createProduct(adminToken, "Fixture decimal " + UUID.randomUUID(), 0.10, 3);
+        JsonNode cart = addToCart(customer, product, 3);
+        assertEquals(0.30, cart.path("totalAmount").asDouble());
+
+        mvc.perform(authorized(post("/api/orders"), customer)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(orderBody())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalAmount").value(0.30))
+                .andExpect(jsonPath("$.items[0].subtotal").value(0.30));
+        assertEquals(0, stockOf(product));
+    }
+
     private String uniqueEmail() {
         return "fixture-" + UUID.randomUUID() + "@example.test";
     }

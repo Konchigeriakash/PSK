@@ -1,5 +1,7 @@
 package com.oilshop.ecommerce.model;
 
+import java.math.BigDecimal;
+
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -17,8 +19,8 @@ public class Order {
     @JoinColumn(name = "user_id", nullable = true)
     private User user;
 
-    @Column(name = "total_amount", nullable = false)
-    private Double totalAmount;
+    @Column(name = "total_amount", nullable = false, precision = 30, scale = 2)
+    private BigDecimal totalAmount;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -58,7 +60,7 @@ public class Order {
 
     public Order() {}
 
-    public Order(User user, Double totalAmount, String deliveryAddress, String phone, String paymentMode) {
+    public Order(User user, BigDecimal totalAmount, String deliveryAddress, String phone, String paymentMode) {
         this.user = user;
         this.totalAmount = totalAmount;
         this.deliveryAddress = deliveryAddress;
@@ -71,8 +73,8 @@ public class Order {
     public void setId(Long id) { this.id = id; }
     public User getUser() { return user; }
     public void setUser(User user) { this.user = user; }
-    public Double getTotalAmount() { return totalAmount; }
-    public void setTotalAmount(Double totalAmount) { this.totalAmount = totalAmount; }
+    public BigDecimal getTotalAmount() { return totalAmount; }
+    public void setTotalAmount(BigDecimal totalAmount) { this.totalAmount = totalAmount; }
     public OrderStatus getStatus() { return status; }
     public void setStatus(OrderStatus status) { this.status = status; }
     public String getDeliveryAddress() { return deliveryAddress; }
