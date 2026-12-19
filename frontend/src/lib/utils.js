@@ -42,3 +42,31 @@ export const STORE_INFO = {
   email: 'shrisk1975@gmail.com',
   mapUrl: 'https://www.google.com/maps/search/?api=1&query=Q7G2%2BC7M+Adur+Karnataka',
 };
+
+export function getWhatsAppOrderLink(order) {
+  const itemsText = order.items.map((item) =>
+    `- ${item.productName} (${item.productUnit}) x ${item.quantity} (₹${item.subtotal.toFixed(2)})`
+  ).join('\n');
+
+  const message = `Hello Parvati Shankar Oils, I would like to place an order.
+
+*Order Summary:*
+Order ID: #${order.id}
+Date: ${new Date(order.createdAt).toLocaleDateString()}
+
+*Items:*
+${itemsText}
+
+*Total Amount:* ₹${order.totalAmount.toFixed(2)}
+*Payment Mode:* ${order.paymentMode === 'COD' ? 'Cash on Delivery (COD)' : 'Razorpay Online'}
+
+*Delivery Address:*
+${order.deliveryAddress}
+
+*Customer Contact:*
+${order.phone}
+
+Thank you!`;
+
+  return `https://wa.me/${STORE_INFO.phoneRaw}?text=${encodeURIComponent(message)}`;
+}

@@ -4,11 +4,10 @@ import { CheckCircle2, MessageCircle, AlertCircle, ArrowRight, ShieldCheck } fro
 import API from '@/services/api';
 import { CartContext } from '@/context/CartContext';
 import { AuthContext } from '@/context/AuthContext';
-import { STORE_INFO, formatINR } from '@/lib/utils';
+import { formatINR, getWhatsAppOrderLink } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea, Label } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PixelCard } from '@/components/pixel/PixelCanvas';
 import { PixelClickSpark } from '@/components/pixel/PixelClickSpark';
 
@@ -18,12 +17,9 @@ const Checkout = () => {
 
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [phone, setPhone] = useState(user?.phone || '');
-  const [paymentMode, setPaymentMode] = useState('COD');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [placedOrder, setPlacedOrder] = useState(null);
-
-  const whatsappStoreNumber = STORE_INFO.phoneRaw;
 
   const handleSubmitOrder = async (e) => {
     e.preventDefault();
@@ -35,7 +31,7 @@ const Checkout = () => {
 
     setLoading(true);
     try {
-      const response = await API.post('/api/orders', { deliveryAddress, phone, paymentMode });
+      const response = await API.post('/api/orders', { deliveryAddress, phone, paymentMode: 'COD' });
       setPlacedOrder(response.data);
       clearCartState();
     } catch (error) {
@@ -45,45 +41,13 @@ const Checkout = () => {
     }
   };
 
-  const getWhatsAppLink = (order) => {
-    const itemsText = order.items
-      .map(
-        (item) =>
-          `- ${item.productName} (${item.productUnit}) x ${item.quantity} (₹${item.subtotal.toFixed(2)})`
-      )
-      .join('\n');
-
-    const messageText = `Hello Parvati Shankar Oils, I would like to place an order.
-
-*Order Summary:*
-Order ID: #${order.id}
-Date: ${new Date(order.createdAt).toLocaleDateString()}
-
-*Items:*
-${itemsText}
-
-*Total Amount:* ₹${order.totalAmount.toFixed(2)}
-*Payment Mode:* ${order.paymentMode === 'COD' ? 'Cash on Delivery (COD)' : 'Razorpay Online'}
-
-*Delivery Address:*
-${order.deliveryAddress}
-
-*Customer Contact:*
-${order.phone}
-
-Thank you!`;
-
-    return `https://wa.me/${whatsappStoreNumber}?text=${encodeURIComponent(messageText)}`;
-  };
-
-  const handleWhatsAppRedirect = async (order) => {
+  const markWhatsAppOpened = async (order) => {
     try {
       await API.put(`/api/orders/${order.id}/whatsapp`);
       setPlacedOrder((prev) => (prev ? { ...prev, whatsappSent: true } : null));
     } catch (error) {
-      console.error('Error marking WhatsApp sent:', error);
+      console.error('Error recording WhatsApp handoff:', error);
     }
-    window.open(getWhatsAppLink(order), '_blank');
   };
 
   if (placedOrder) {
@@ -118,18 +82,20 @@ Thank you!`;
                 <Button
                   variant="whatsapp"
                   size="lg"
-                  onClick={() => handleWhatsAppRedirect(placedOrder)}
+                  asChild
                   className="w-full"
                 >
-                  <MessageCircle className="h-4 w-4" />
-                  Order on WhatsApp
+                  <a href={getWhatsAppOrderLink(placedOrder)} target="_blank" rel="noopener noreferrer" onClick={() => markWhatsAppOpened(placedOrder)}>
+                    <MessageCircle className="h-4 w-4" />
+                    Order on WhatsApp
+                  </a>
                 </Button>
               </PixelClickSpark>
 
               {placedOrder.whatsappSent && (
                 <p className="flex items-center justify-center gap-1.5 text-xs font-medium text-status-success">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  Order summary sent to WhatsApp
+                  WhatsApp handoff opened. Send the message to confirm.
                 </p>
               )}
             </div>
@@ -214,16 +180,11 @@ Thank you!`;
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="paymentMode">Payment Mode</Label>
-                <Select value={paymentMode} onValueChange={setPaymentMode}>
-                  <SelectTrigger id="paymentMode">
-                    <SelectValue placeholder="Select payment mode" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="COD">Cash on Delivery (COD)</SelectItem>
-                    <SelectItem value="RAZORPAY">Pay via Razorpay (Online)</SelectItem>
-                  </SelectContent>
-                </Select>
+                <p className="text-sm font-medium text-primary">Payment Mode</p>
+                <section aria-label="Payment mode" className="rounded-lg border border-border bg-muted/60 px-4 py-3 text-sm">
+                  <strong className="font-medium text-primary">Cash on Delivery (COD)</strong>
+                  <p className="mt-1 text-secondary">Pay when your order is delivered.</p>
+                </section>
               </div>
 
               <PixelClickSpark className="w-full">
@@ -267,7 +228,7 @@ Thank you!`;
             <div className="rounded-lg border border-border bg-muted/60 p-3 flex items-center gap-2.5 text-xs text-secondary">
               <ShieldCheck className="h-4 w-4 text-accent shrink-0" />
               <span>
-                Selected mode: <strong className="text-primary">{paymentMode === 'COD' ? 'Cash on Delivery (COD)' : 'Razorpay Online'}</strong>
+                Payment mode <strong className="text-primary">Cash on Delivery (COD)</strong>
               </span>
             </div>
           </CardContent>

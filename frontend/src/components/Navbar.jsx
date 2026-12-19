@@ -174,7 +174,7 @@ const Navbar = () => {
               <button
                 type="button"
                 onClick={() => setCartDrawerOpen(true)}
-                aria-label={`Open shopping cart with ${cartCount} items`}
+                aria-label={`Open shopping cart with ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}
                 className="inline-flex items-center gap-2.5 rounded-full border border-[#FCF8EE]/35 bg-[#0E0A06]/35 py-1.5 pl-4 pr-1.5 font-story-sans text-[14px] text-[#FCF8EE] transition-colors hover:border-[#E8A93B] cursor-pointer"
               >
                 <img src={iconBagSvg} alt="" aria-hidden="true" width={18} height={18} />

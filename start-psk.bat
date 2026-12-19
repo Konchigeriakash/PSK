@@ -46,6 +46,7 @@ if errorlevel 1 (
 )
 
 echo [1/2] Starting Spring Boot Backend on http://localhost:8081 ...
+if not defined JAVA_TOOL_OPTIONS set "JAVA_TOOL_OPTIONS=-Duser.timezone=Asia/Kolkata"
 start "PSK Backend (Spring Boot :8081)" cmd /k "cd /d "%~dp0backend" && mvn spring-boot:run"
 
 echo [2/2] Starting Vite Frontend on http://localhost:5173 ...
