@@ -8,6 +8,12 @@ A full-stack storefront built for **Parvati Shankar Cold Pressed Edible Oil Unit
 
 [Design decisions](docs/DESIGN_DECISIONS.md) · [Performance report](docs/PERFORMANCE.md) · [Scaling](docs/SCALING.md) · [Interview preparation](docs/INTERVIEW_PREP.md)
 
+## Storefront preview
+
+![PSK storefront rendered in the Docker demo](docs/images/storefront.jpg)
+
+Captured from the [verified containerized demo](https://github.com/Konchigeriakash/PSK/actions/runs/50440546272).
+
 ## Project at a glance
 
 | Layer | Technology | Reason |

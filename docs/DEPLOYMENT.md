@@ -29,10 +29,10 @@ The smoke script checks the local demo through the reverse proxy, including logi
 
 ## Free-tier portfolio staging
 
-Use a separate database and personal noncommercial portfolio deployment. Keep the existing business shop on its current environment. These steps are prepared for the Phase F branch (`phase-f/psk-delivery`); no staging URL has been provisioned yet. Render free services may sleep during inactivity; Vercel Hobby is for personal noncommercial use. Check available quotas before creating services.
+Use a separate database and personal noncommercial portfolio deployment. Keep the existing business shop on its current environment. These steps are prepared for the portfolio branch (`phase-h/psk-portfolio`); no staging URL has been provisioned yet. Render free services may sleep during inactivity; Vercel Hobby is for personal noncommercial use. Check available quotas before creating services.
 
 1. **Neon:** create a fresh free PostgreSQL project dedicated to the demo. In its Connect dialog select a direct connection and copy the endpoint, database name, username and password. Keep credentials in Render's environment settings.
-2. **Render:** create a new web service connected to the PSK GitHub repository. Set branch to `phase-f/psk-delivery`, root directory to `backend`, runtime Docker, Dockerfile path `./Dockerfile`, and select Free. Set the health check path to `/api/products?page=0&size=1`. Configure the variables below, generate a 32-byte Base64 JWT signing key, and deploy.
+2. **Render:** create a new web service connected to the PSK GitHub repository. Set branch to `phase-h/psk-portfolio`, root directory to `backend`, runtime Docker, Dockerfile path `./Dockerfile`, and select Free. Set the health check path to `/api/products?page=0&size=1`. Configure the variables below, generate a 32-byte Base64 JWT signing key, and deploy.
 3. **Vercel:** import PSK as a separate personal project. Use `frontend` as the root directory, Vite preset, `npm ci` for installation, `npm run build` for the build, and `dist` as output. Select the Phase F branch as this new project's production branch, and set `VITE_API_URL=/`. Use the Render service's assigned HTTPS URL in the following `frontend/vercel.json` file on the staging branch. Replace the placeholder hostname before deploying.
 
 ```json
