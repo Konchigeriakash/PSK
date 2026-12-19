@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Eye, CheckCircle2, AlertCircle, Clock } from 'lucide-react';
 import API from '@/services/api';
+import { allowedOrderStatuses } from '@/lib/orderRules';
 import { ORDER_STATUS_META, formatINR, cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -26,15 +27,6 @@ import {
 } from '@/components/ui/dialog';
 
 const ORDER_STATUSES = ['PLACED', 'CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
-
-const NEXT_STATUSES = {
-  PLACED: ['CONFIRMED', 'CANCELLED'],
-  CONFIRMED: ['PACKED', 'CANCELLED'],
-  PACKED: ['SHIPPED', 'CANCELLED'],
-  SHIPPED: ['DELIVERED'],
-  DELIVERED: [],
-  CANCELLED: [],
-};
 
 const AdminOrders = () => {
   const [orders, setOrders] = useState([]);
@@ -205,7 +197,7 @@ const AdminOrders = () => {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {[order.status, ...(NEXT_STATUSES[order.status] || [])].map((s) => (
+                        {allowedOrderStatuses(order.status).map((s) => (
                           <SelectItem key={s} value={s} className="font-code text-xs">
                             {s}
                           </SelectItem>

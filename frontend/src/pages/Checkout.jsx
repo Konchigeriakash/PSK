@@ -2,6 +2,7 @@ import React, { useState, useContext, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, MessageCircle, AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react';
 import API from '@/services/api';
+import { checkoutAttemptFor } from '@/lib/orderRules';
 import { CartContext } from '@/context/CartContext';
 import { AuthContext } from '@/context/AuthContext';
 import { STORE_INFO, formatINR } from '@/lib/utils';
@@ -38,10 +39,7 @@ const Checkout = () => {
 
     if (submitting.current) return;
     const details = { deliveryAddress, phone, paymentMode };
-    const fingerprint = JSON.stringify(details);
-    if (checkoutAttempt.current?.fingerprint !== fingerprint) {
-      checkoutAttempt.current = { fingerprint, key: crypto.randomUUID() };
-    }
+    checkoutAttempt.current = checkoutAttemptFor(checkoutAttempt.current, details, () => crypto.randomUUID());
     submitting.current = true;
     setLoading(true);
     try {

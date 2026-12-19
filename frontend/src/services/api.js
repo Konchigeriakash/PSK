@@ -7,11 +7,19 @@ const API = axios.create({
 });
 
 const sessionHeaders = { 'X-PSK-CSRF': '1' };
+/** @typedef {{ id: number, token: string }} Session */
+/** @type {string | null} */
 let accessToken = null;
+/** @type {number | null} */
 let sessionUserId = null;
 let sessionGeneration = 0;
+/** @type {Promise<Session | null> | null} */
 let refreshPromise = null;
 
+/**
+ * @param {string | null} token
+ * @param {number | null} userId
+ */
 export function setAccessToken(token, userId = null) {
   sessionGeneration += 1;
   accessToken = token;
@@ -27,6 +35,7 @@ export function clearAccessToken() {
 export function refreshSession() {
   if (refreshPromise) return refreshPromise;
   const generation = sessionGeneration;
+  /** @type {Promise<Session | null>} */
   const pending = API.post('/api/auth/refresh', {}, { headers: sessionHeaders })
     .then(({ data }) => {
       if (generation !== sessionGeneration) return null;
@@ -87,9 +96,10 @@ API.interceptors.response.use(
 
 export default API;
 
+/** @param {{response?: {data?: string | {message?: string}}}} error */
 export const getApiErrorMessage = (error, fallback = 'Request failed. Please try again.') => {
   const data = error.response?.data;
-  if (data?.message) return data.message;
+  if (typeof data === 'object' && data?.message) return data.message;
   if (typeof data === 'string' && data.trim()) return data;
   return fallback;
 };
