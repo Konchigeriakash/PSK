@@ -58,7 +58,8 @@ public class ProductService {
     @Transactional
     public ProductDTO updateProduct(Long id, ProductDTO productDTO) {
         validateProduct(productDTO);
-        Product product = getProductById(id);
+        Product product = productRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + id));
         product.setName(productDTO.getName());
         product.setDescription(productDTO.getDescription());
         product.setPricePerUnit(productDTO.getPricePerUnit());
@@ -75,7 +76,8 @@ public class ProductService {
 
     @Transactional
     public void deleteProduct(Long id) {
-        Product product = getProductById(id);
+        Product product = productRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + id));
         // Soft delete/deactivate to preserve order history references
         product.setIsActive(false);
         productRepository.save(product);
@@ -83,7 +85,8 @@ public class ProductService {
 
     @Transactional
     public ProductDTO updateStock(Long id, int stockQuantity) {
-        Product product = getProductById(id);
+        Product product = productRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + id));
         product.setStockQuantity(stockQuantity);
         Product saved = productRepository.save(product);
         return convertToDTO(saved);

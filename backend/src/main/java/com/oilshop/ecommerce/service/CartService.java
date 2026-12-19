@@ -12,6 +12,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -48,19 +50,18 @@ public class CartService {
                 ))
                 .collect(Collectors.toList());
 
-        double totalAmount = itemDTOs.stream()
-                .mapToDouble(item -> item.getProductPrice() * item.getQuantity())
-                .sum();
+        BigDecimal total = itemDTOs.stream()
+                .map(item -> BigDecimal.valueOf(item.getProductPrice())
+                        .multiply(BigDecimal.valueOf(item.getQuantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        // Round to 2 decimal places
-        totalAmount = Math.round(totalAmount * 100.0) / 100.0;
-
-        return new CartDTO(userId, itemDTOs, totalAmount);
+        return new CartDTO(userId, itemDTOs, total.setScale(2, RoundingMode.HALF_UP).doubleValue());
     }
 
     @Transactional
     public CartDTO addItemToCart(Long userId, Long productId, int quantity) {
         if (quantity <= 0) throw new IllegalArgumentException("Quantity must be positive");
+        User user = lockUser(userId);
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new IllegalArgumentException("Product not found with id: " + productId));
 
@@ -90,8 +91,6 @@ public class CartService {
             item.setQuantity(newQuantity);
             cartItemRepository.save(item);
         } else {
-            User user = userRepository.findById(userId)
-                    .orElseThrow(() -> new IllegalArgumentException("User not found with id: " + userId));
             CartItem item = new CartItem(user, product, quantity);
             cartItemRepository.save(item);
         }
@@ -101,6 +100,7 @@ public class CartService {
 
     @Transactional
     public CartDTO updateItemQuantity(Long userId, Long itemId, int quantity) {
+        lockUser(userId);
         if (quantity < 0) throw new IllegalArgumentException("Quantity cannot be negative");
         if (quantity == 0) {
             return removeItemFromCart(userId, itemId);
@@ -126,6 +126,7 @@ public class CartService {
 
     @Transactional
     public CartDTO removeItemFromCart(Long userId, Long itemId) {
+        lockUser(userId);
         CartItem item = cartItemRepository.findById(itemId)
                 .orElseThrow(() -> new IllegalArgumentException("Cart item not found with id: " + itemId));
 
@@ -140,7 +141,13 @@ public class CartService {
 
     @Transactional
     public void clearCart(Long userId) {
+        lockUser(userId);
         cartItemRepository.deleteByUserId(userId);
+    }
+
+    private User lockUser(Long userId) {
+        return userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found with id: " + userId));
     }
 
     public List<CartItem> getCartItemsForUser(Long userId) {

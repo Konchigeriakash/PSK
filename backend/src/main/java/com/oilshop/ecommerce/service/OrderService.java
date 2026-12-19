@@ -9,6 +9,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.stream.Collectors;
 
 @Service
@@ -18,38 +22,47 @@ public class OrderService {
     private final CartService cartService;
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
+    private final CartItemRepository cartItemRepository;
 
     @Autowired
     public OrderService(OrderRepository orderRepository, CartService cartService,
-                        ProductRepository productRepository, UserRepository userRepository) {
+                        ProductRepository productRepository, UserRepository userRepository, CartItemRepository cartItemRepository) {
         this.orderRepository = orderRepository;
         this.cartService = cartService;
         this.productRepository = productRepository;
         this.userRepository = userRepository;
+        this.cartItemRepository = cartItemRepository;
     }
 
     @Transactional
     public OrderResponse placeOrder(Long userId, OrderRequest orderRequest) {
+        User user = userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        // Lock products in ID order before loading cart entities to prevent overselling and lock cycles.
+        for (Long productId : cartItemRepository.findProductIdsByUserId(userId)) {
+            productRepository.findByIdForUpdate(productId)
+                    .orElseThrow(() -> new IllegalArgumentException("Product not found"));
+        }
+
         List<CartItem> cartItems = cartService.getCartItemsForUser(userId);
         if (cartItems.isEmpty()) {
             throw new IllegalArgumentException("Cannot place order with an empty cart");
         }
 
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
-
-        double totalAmount = 0.0;
+        BigDecimal total = BigDecimal.ZERO;
+        Map<Long, Long> requestedQuantities = new HashMap<>();
         for (CartItem item : cartItems) {
             Product product = item.getProduct();
-            if (product.getStockQuantity() < item.getQuantity()) {
-                throw new IllegalArgumentException("Insufficient stock for product: " + product.getName() + 
+            long requested = requestedQuantities.merge(product.getId(), (long) item.getQuantity(), Long::sum);
+            if (product.getStockQuantity() < requested) {
+                throw new IllegalArgumentException("Insufficient stock for product: " + product.getName() +
                         " (Available: " + product.getStockQuantity() + ")");
             }
-            totalAmount += product.getPricePerUnit() * item.getQuantity();
+            total = total.add(BigDecimal.valueOf(product.getPricePerUnit())
+                    .multiply(BigDecimal.valueOf(item.getQuantity())));
         }
-
-        // Round totalAmount
-        totalAmount = Math.round(totalAmount * 100.0) / 100.0;
+        double totalAmount = total.setScale(2, RoundingMode.HALF_UP).doubleValue();
 
         String pMode = orderRequest.getPaymentMode();
         if (pMode == null || pMode.trim().isEmpty()) {

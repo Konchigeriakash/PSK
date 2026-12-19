@@ -19,6 +19,11 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -276,6 +281,53 @@ class StorefrontCharacterizationTest {
         mvc.perform(authorized(get("/api/orders/my"), customerToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void concurrentCheckoutsCannotOversellLastUnit() throws Exception {
+        String first = createCustomer();
+        String second = createCustomer();
+        long product = createProduct(adminToken, "Fixture last unit " + UUID.randomUUID(), 19.99, 1);
+        addToCart(first, product, 1);
+        addToCart(second, product, 1);
+
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        try {
+            Future<Integer> firstResult = executor.submit(() -> checkoutAtSignal(first, ready, start));
+            Future<Integer> secondResult = executor.submit(() -> checkoutAtSignal(second, ready, start));
+            org.junit.jupiter.api.Assertions.assertTrue(ready.await(10, TimeUnit.SECONDS));
+            start.countDown();
+            int firstStatus = firstResult.get(30, TimeUnit.SECONDS);
+            int secondStatus = secondResult.get(30, TimeUnit.SECONDS);
+            assertEquals(200, Math.min(firstStatus, secondStatus));
+            assertEquals(400, Math.max(firstStatus, secondStatus));
+            assertEquals(0, stockOf(product));
+
+            String winner = firstStatus == 200 ? first : second;
+            String loser = firstStatus == 200 ? second : first;
+            mvc.perform(authorized(get("/api/orders/my"), winner))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+            mvc.perform(authorized(get("/api/orders/my"), loser))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+            mvc.perform(authorized(get("/api/cart"), loser))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].quantity").value(1));
+        } finally {
+            start.countDown();
+            executor.shutdownNow();
+        }
+    }
+
+    private int checkoutAtSignal(String token, CountDownLatch ready, CountDownLatch start) throws Exception {
+        ready.countDown();
+        if (!start.await(10, TimeUnit.SECONDS)) {
+            throw new IllegalStateException("Checkout start signal timed out");
+        }
+        return mvc.perform(authorized(post("/api/orders"), token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(orderBody())))
+                .andReturn().getResponse().getStatus();
     }
 
     private String uniqueEmail() {
