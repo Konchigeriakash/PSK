@@ -137,6 +137,8 @@ const Home = () => {
     setUsingFallback(false);
     try {
       const response = await API.get('/api/products', {
+        // Render's free-tier service may need time to wake up after inactivity.
+        timeout: 70000,
         params: {
           category: overrideCategory || undefined,
           search: overrideSearch || undefined,

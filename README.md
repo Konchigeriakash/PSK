@@ -135,6 +135,7 @@ Configure backend secrets on the server and never place them in frontend environ
 
 | HTTP | Endpoint | Purpose |
 | --- | --- | --- |
+| GET | `/api/health` | Read-only service and release revision status |
 | POST | `/api/auth/signup` · `/api/auth/login` | Register or authenticate |
 | GET | `/api/products` · `/api/products/{id}` | Browse and inspect products |
 | GET / POST / PUT / DELETE | `/api/cart` | Manage the customer's cart |
@@ -163,6 +164,6 @@ Import [the Postman collection](backend/postman/postman_collection.json) and tar
 
 ## Deployment
 
-The frontend is configured for Vercel, the backend for Render using [backend/Dockerfile](backend/Dockerfile), and PostgreSQL for Neon. Production credentials are supplied through hosting environment variables. The [frontend README](frontend/README.md) covers the storefront components and design implementation.
+The frontend is configured for Vercel, the backend for Render using [backend/Dockerfile](backend/Dockerfile), and PostgreSQL for Neon. Production credentials are supplied through hosting environment variables. The public [API health endpoint](https://psk-c4u8.onrender.com/api/health) reports the deployed Git revision and demo-mode status. The [frontend README](frontend/README.md) covers the storefront components and design implementation.
 
 Built for Parvati Shankar Cold Pressed Edible Oil Unit. All rights reserved unless otherwise specified.

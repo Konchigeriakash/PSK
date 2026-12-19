@@ -37,6 +37,10 @@ async function customer(suffix) {
   return login(email, testPassword);
 }
 
+const health = await request('health');
+assert.equal(health.status, 'ok');
+assert.equal(health.demoMode, true);
+
 const admin = await login('admin@oilshop.com', 'adminpassword');
 const orderData = {
   deliveryAddress: 'Local smoke test only',
