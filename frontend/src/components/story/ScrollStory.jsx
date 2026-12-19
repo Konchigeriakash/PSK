@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react';
 import iconPlaySvg from '@/assets/figma/icon-play.svg';
 import dotFactSvg from '@/assets/figma/dot-fact.svg';
 import { PlateBottle, PlateGhani, PlateHero, PlatePress, PlateSeeds } from './StoryPlates';
@@ -83,11 +83,14 @@ function formatSeconds(sec) {
 export function ScrollStory({ onExploreShop }) {
   const stageRef = useRef(null);
   const prefersReducedMotion = useReducedMotion();
+  const [cinematicEnabled, setCinematicEnabled] = useState(false);
+  const staticMode = prefersReducedMotion && !cinematicEnabled;
 
-  const { scrollYProgress } = useScroll({
+  const { scrollYProgress: rawProgress } = useScroll({
     target: stageRef,
     offset: ['start start', 'end end'],
   });
+  const scrollYProgress = useSpring(rawProgress, { stiffness: 140, damping: 30, mass: 0.3 });
 
   const [progressValue, setProgressValue] = useState(0);
   const [autoPlaying, setAutoPlaying] = useState(false);
@@ -99,9 +102,15 @@ export function ScrollStory({ onExploreShop }) {
 
   // Auto-scrub demo when user clicks Play on Video HUD
   useEffect(() => {
-    if (!autoPlaying || !stageRef.current) return;
+    if (!autoPlaying || !stageRef.current || staticMode) return;
     let rafId;
-    const step = () => {
+    let firstFrame;
+    const startingY = window.scrollY;
+    const pause = () => setAutoPlaying(false);
+    const onKey = (event) => {
+      if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) pause();
+    };
+    const step = (now) => {
       if (!stageRef.current) return;
       const rect = stageRef.current.getBoundingClientRect();
       const totalScrollable = stageRef.current.offsetHeight - window.innerHeight;
@@ -110,12 +119,27 @@ export function ScrollStory({ onExploreShop }) {
         setAutoPlaying(false);
         return;
       }
-      window.scrollBy({ top: 3.5, behavior: 'auto' });
+      firstFrame ??= now;
+      const destination = startingY + (totalScrollable / 48000) * (now - firstFrame);
+      window.scrollTo({ top: Math.min(destination, window.scrollY + totalScrollable - currentInside), behavior: 'instant' });
       rafId = requestAnimationFrame(step);
     };
+    window.addEventListener('wheel', pause, { passive: true });
+    window.addEventListener('touchstart', pause, { passive: true });
+    window.addEventListener('keydown', onKey);
     rafId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(rafId);
-  }, [autoPlaying]);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('wheel', pause);
+      window.removeEventListener('touchstart', pause);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [autoPlaying, staticMode]);
+
+  const exploreShop = () => {
+    setAutoPlaying(false);
+    onExploreShop?.();
+  };
 
   const scrollToStageFraction = (fraction) => {
     setAutoPlaying(false);
@@ -124,13 +148,13 @@ export function ScrollStory({ onExploreShop }) {
     const scrollable = Math.max(0, stageRef.current.offsetHeight - window.innerHeight);
     window.scrollTo({
       top: top + scrollable * fraction,
-      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      behavior: staticMode ? 'instant' : 'smooth',
     });
   };
 
   const handleRailClick = (item) => {
     if (item.href === '#shop') {
-      onExploreShop?.();
+      exploreShop();
       return;
     }
     scrollToStageFraction(item.target);
@@ -161,28 +185,29 @@ export function ScrollStory({ onExploreShop }) {
       <section
         ref={stageRef}
         aria-label="Cold-pressed oil extraction story"
-        className="relative hidden md:block h-[500vh] bg-[#0E0A06]"
+        className={cn('relative h-[440vh] bg-[#0E0A06]', staticMode ? 'hidden' : 'hidden md:block')}
       >
         <div id="the-process" className="absolute top-[16%] h-px w-px pointer-events-none" />
 
-        <div className="sticky top-0 h-screen w-full overflow-hidden bg-[#0E0A06] text-[#FCF8EE]">
+        <div className="sticky top-0 h-dvh w-full overflow-hidden bg-[#0E0A06] text-[#FCF8EE]">
           {/* 1. HERO CHAPTER (0 - 10%) */}
           <motion.div
             style={{ opacity: heroOpacity }}
+            inert={progressValue >= 0.1}
             className={cn(
               'absolute inset-0 will-change-[opacity]',
               progressValue >= 0.13 && 'pointer-events-none'
             )}
           >
             <div className="absolute inset-0">
-              <PlateHero />
+              <PlateHero progress={scrollYProgress} animated />
             </div>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-0 w-[68%] bg-gradient-to-r from-[#0E0A06]/95 via-[#0E0A06]/68 to-transparent"
+              className="pointer-events-none absolute inset-y-0 left-0 w-[68%] bg-gradient-to-r from-[#0E0A06]/80 via-[#0E0A06]/38 to-transparent"
             />
 
-            <div className="absolute inset-0 z-10 mx-auto flex h-full max-w-[1440px] flex-col justify-center px-10 lg:px-20">
+            <div className="psk-cinema-copy absolute inset-0 z-10 mx-auto flex h-full max-w-[1440px] flex-col justify-center px-10 lg:px-20">
               <div className="max-w-[980px] space-y-6">
                 <motion.div
                   initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
@@ -226,7 +251,7 @@ export function ScrollStory({ onExploreShop }) {
                 >
                   <button
                     type="button"
-                    onClick={onExploreShop}
+                    onClick={exploreShop}
                     className="inline-flex items-center justify-center rounded-full bg-[#E8A93B] px-7 py-[18px] font-story-sans text-[15px] font-semibold leading-none tracking-[0.15px] text-[#0E0A06] transition-transform duration-200 hover:bg-[#F2BE5C] active:scale-[0.98] cursor-pointer"
                   >
                     Explore the oils
@@ -246,6 +271,7 @@ export function ScrollStory({ onExploreShop }) {
           {/* 2. CHAPTER 01 — THE SEED (10 - 30%) */}
           <motion.div
             style={{ opacity: seedOpacity }}
+            inert={progressValue < 0.1 || progressValue >= 0.3}
             className={cn(
               'absolute inset-0 will-change-[opacity]',
               (progressValue < 0.08 || progressValue > 0.34) && 'pointer-events-none'
@@ -258,7 +284,7 @@ export function ScrollStory({ onExploreShop }) {
               aria-hidden="true"
               className="pointer-events-none absolute inset-y-0 left-0 w-[62%] bg-gradient-to-r from-[#0E0A06]/95 via-[#0E0A06]/75 to-transparent"
             />
-            <div className="absolute inset-0 z-10 mx-auto flex h-full max-w-[1440px] items-center px-10 lg:px-20">
+            <div className="psk-cinema-copy absolute inset-0 z-10 mx-auto flex h-full max-w-[1440px] items-center px-10 lg:px-20">
               <div className="max-w-[620px] space-y-6">
                 <div className="flex items-center gap-3.5">
                   <span className="h-[2px] w-10 bg-[#E8A93B]" />
@@ -292,6 +318,7 @@ export function ScrollStory({ onExploreShop }) {
           {/* 3. CHAPTER 02 — THE WOODEN GHANI (30 - 50%, Right-aligned copy) */}
           <motion.div
             style={{ opacity: ghaniOpacity }}
+            inert={progressValue < 0.3 || progressValue >= 0.5}
             className={cn(
               'absolute inset-0 will-change-[opacity]',
               (progressValue < 0.27 || progressValue > 0.54) && 'pointer-events-none'
@@ -304,7 +331,7 @@ export function ScrollStory({ onExploreShop }) {
               aria-hidden="true"
               className="pointer-events-none absolute inset-y-0 right-0 w-[56%] bg-gradient-to-l from-[#0E0A06]/95 via-[#0E0A06]/78 to-transparent"
             />
-            <div className="absolute inset-0 z-10 mx-auto flex h-full max-w-[1440px] items-center justify-end px-10 lg:px-28">
+            <div className="psk-cinema-copy absolute inset-0 z-10 mx-auto flex h-full max-w-[1440px] items-center justify-end pl-10 pr-40 lg:pl-28 lg:pr-48">
               <div className="w-full max-w-[460px] space-y-6">
                 <div className="flex items-center gap-3.5">
                   <span className="h-[2px] w-10 bg-[#E8A93B]" />
@@ -336,6 +363,7 @@ export function ScrollStory({ onExploreShop }) {
           {/* 4. CHAPTER 03 — THE SLOW PRESS (50 - 70%, Left-aligned copy) */}
           <motion.div
             style={{ opacity: pressOpacity }}
+            inert={progressValue < 0.5 || progressValue >= 0.7}
             className={cn(
               'absolute inset-0 will-change-[opacity]',
               (progressValue < 0.47 || progressValue > 0.74) && 'pointer-events-none'
@@ -348,7 +376,7 @@ export function ScrollStory({ onExploreShop }) {
               aria-hidden="true"
               className="pointer-events-none absolute inset-y-0 left-0 w-[60%] bg-gradient-to-r from-[#0E0A06]/95 via-[#0E0A06]/72 to-transparent"
             />
-            <div className="absolute inset-0 z-10 mx-auto flex h-full max-w-[1440px] items-center px-10 lg:px-20">
+            <div className="psk-cinema-copy absolute inset-0 z-10 mx-auto flex h-full max-w-[1440px] items-center px-10 lg:px-20">
               <div className="max-w-[640px] space-y-6">
                 <div className="flex items-center gap-3.5">
                   <span className="h-[2px] w-10 bg-[#E8A93B]" />
@@ -383,6 +411,7 @@ export function ScrollStory({ onExploreShop }) {
           {/* 5. CHAPTER 04 — THE BOTTLE (70 - 88%, Right-aligned copy + From price) */}
           <motion.div
             style={{ opacity: bottleOpacity }}
+            inert={progressValue < 0.7 || progressValue >= 0.88}
             className={cn(
               'absolute inset-0 will-change-[opacity]',
               (progressValue < 0.67 || progressValue > 0.92) && 'pointer-events-none'
@@ -395,7 +424,7 @@ export function ScrollStory({ onExploreShop }) {
               aria-hidden="true"
               className="pointer-events-none absolute inset-y-0 right-0 w-[56%] bg-gradient-to-l from-[#0E0A06]/95 via-[#0E0A06]/78 to-transparent"
             />
-            <div className="absolute inset-0 z-10 mx-auto flex h-full max-w-[1440px] items-center justify-end px-10 lg:px-28">
+            <div className="psk-cinema-copy absolute inset-0 z-10 mx-auto flex h-full max-w-[1440px] items-center justify-end pl-10 pr-40 lg:pl-28 lg:pr-48">
               <div className="w-full max-w-[460px] space-y-6">
                 <div className="flex items-center gap-3.5">
                   <span className="h-[2px] w-10 bg-[#E8A93B]" />
@@ -415,7 +444,7 @@ export function ScrollStory({ onExploreShop }) {
                 <div className="flex items-center gap-5 pt-2">
                   <button
                     type="button"
-                    onClick={onExploreShop}
+                    onClick={exploreShop}
                     className="inline-flex items-center justify-center rounded-full bg-[#E8A93B] px-7 py-[18px] font-story-sans text-[15px] font-semibold leading-none tracking-[0.15px] text-[#0E0A06] transition-transform duration-200 hover:bg-[#F2BE5C] active:scale-[0.98] cursor-pointer"
                   >
                     Shop the oils
@@ -445,12 +474,13 @@ export function ScrollStory({ onExploreShop }) {
              ============================================================ */}
           <motion.div
             style={{ opacity: chromeOpacity }}
+            inert={progressValue >= 0.93}
             className="pointer-events-none absolute inset-0 z-30 mx-auto max-w-[1440px]"
           >
             {/* Right-edge Chapter Rail */}
             <nav
               aria-label="Story chapters"
-              className="pointer-events-auto absolute right-8 lg:right-20 top-1/2 -translate-y-1/2 flex flex-col gap-[18px]"
+              className="pointer-events-auto absolute right-3 lg:right-6 top-1/2 -translate-y-1/2 flex flex-col gap-3 rounded-2xl bg-[#0E0A06]/70 px-4 py-5 backdrop-blur-sm"
             >
               {RAIL_ITEMS.map((item, idx) => {
                 const isActive = activeRailIndex === idx;
@@ -459,6 +489,7 @@ export function ScrollStory({ onExploreShop }) {
                     key={item.id}
                     type="button"
                     onClick={() => handleRailClick(item)}
+                    aria-current={isActive ? 'step' : undefined}
                     className="group flex items-center gap-3 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-[#E8A93B] rounded-sm"
                   >
                     <span className="flex h-3 w-3 items-center justify-center">
@@ -484,6 +515,9 @@ export function ScrollStory({ onExploreShop }) {
                   </button>
                 );
               })}
+              {cinematicEnabled && (
+                <button type="button" onClick={() => { setAutoPlaying(false); setCinematicEnabled(false); window.scrollTo({ top: 0, behavior: 'instant' }); }} className="font-story-sans text-xs text-[#FCF8EE]/80 hover:text-[#F2BE5C] text-left cursor-pointer">Reduce motion</button>
+              )}
             </nav>
 
             {/* Bottom-left Video HUD */}
@@ -538,15 +572,15 @@ export function ScrollStory({ onExploreShop }) {
       {/* ============================================================
           MOBILE HERO & STORY PANEL (< md) — matches M1..M4 Figma screens
          ============================================================ */}
-      <section className="md:hidden bg-[#0E0A06] text-[#FCF8EE]">
+      <section className={cn('bg-[#0E0A06] text-[#FCF8EE]', !staticMode && 'md:hidden')}>
         {/* M1 · Mobile Hero */}
-        <div className="relative min-h-[100svh] flex flex-col justify-end overflow-hidden px-6 pb-9 pt-24">
+        <div className="relative min-h-[100svh] flex flex-col justify-end overflow-hidden px-6 pb-9 pt-24 md:justify-center md:px-16 lg:px-20">
           <div className="absolute inset-0">
-            <PlateHero />
+            <PlateHero progress={scrollYProgress} />
           </div>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[72%] bg-gradient-to-t from-[#0E0A06] via-[#0E0A06]/85 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[72%] bg-gradient-to-t from-[#0E0A06] via-[#0E0A06]/85 to-transparent md:inset-y-0 md:left-0 md:right-auto md:h-full md:w-[68%] md:bg-gradient-to-r"
           />
 
           {/* Right-edge chapter dots (M1) */}
@@ -558,7 +592,7 @@ export function ScrollStory({ onExploreShop }) {
             <span className="h-1 w-1 rounded-full bg-[#FCF8EE]/40" />
           </div>
 
-          <div className="relative z-10 space-y-4">
+          <div className="relative z-10 space-y-4 md:max-w-[680px] md:space-y-6">
             <div className="flex items-center gap-3">
               <span className="h-[2px] w-7 bg-[#E8A93B]" />
               <span className="font-story-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-[#F2BE5C]">
@@ -566,27 +600,31 @@ export function ScrollStory({ onExploreShop }) {
               </span>
             </div>
 
-            <h1 className="font-story-display font-light text-[3rem] leading-[1.04] tracking-[-0.025em] text-[#FCF8EE]">
+            <h1 className="font-story-display font-light text-[3rem] md:text-[clamp(3.75rem,7.2vw,7rem)] leading-[1.04] tracking-[-0.025em] text-[#FCF8EE]">
               Pressed slow.
               <br />
               Poured <em className="italic text-[#F2BE5C]">golden.</em>
             </h1>
 
-            <p className="font-story-sans text-[15px] leading-[1.55] text-[#F5ECD6]/80">
+            <p className="font-story-sans text-[15px] md:text-lg max-w-lg leading-[1.55] text-[#F5ECD6]/80">
               Traditional groundnut, coconut, sesame and mustard oils — unrefined, chemical-free and extracted in a wooden ghani at our unit in Adur.
             </p>
 
             <button
               type="button"
-              onClick={onExploreShop}
-              className="w-full rounded-full bg-[#E8A93B] py-4 font-story-sans text-[15px] font-semibold text-[#0E0A06] active:scale-[0.99]"
+              onClick={exploreShop}
+              className="w-full md:w-auto md:px-7 rounded-full bg-[#E8A93B] py-4 font-story-sans text-[15px] font-semibold text-[#0E0A06] active:scale-[0.99]"
             >
               Explore the oils
             </button>
 
+            {staticMode && (
+              <button type="button" onClick={() => { setCinematicEnabled(true); window.scrollTo({ top: 0, behavior: 'instant' }); }} className="hidden md:inline-flex md:ml-4 rounded-full border border-[#FCF8EE]/50 px-6 py-4 font-story-sans text-sm text-[#FCF8EE] hover:border-[#F2BE5C]">Enable cinematic story</button>
+            )}
+
             <a
               href="#mobile-story-panel"
-              className="inline-block pt-1 font-story-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B3A488]"
+              className="block pt-1 font-story-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B3A488]"
             >
               SCROLL TO BEGIN ↓
             </a>
@@ -596,10 +634,12 @@ export function ScrollStory({ onExploreShop }) {
         {/* M2–M4 · Mobile Story Bottom-Sheet Stage */}
         <div id="mobile-story-panel" className="relative bg-[#0E0A06]">
           <div className="relative h-[440px] w-full overflow-hidden">
-            {mobileChapterIdx === 0 && <PlateSeeds progress={scrollYProgress} />}
-            {mobileChapterIdx === 1 && <PlateGhani progress={scrollYProgress} mobileCenter />}
-            {mobileChapterIdx === 2 && <PlatePress progress={scrollYProgress} mobileCenter />}
-            {mobileChapterIdx === 3 && <PlateBottle progress={scrollYProgress} mobileCenter />}
+            <motion.figure key={mobileChapterIdx} className="h-full" initial={prefersReducedMotion ? false : { opacity: 0.35, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: prefersReducedMotion ? 0 : 0.5, ease: EASE_OUT_EXPO }}>
+              {mobileChapterIdx === 0 && <PlateSeeds progress={scrollYProgress} />}
+              {mobileChapterIdx === 1 && <PlateGhani progress={scrollYProgress} mobileCenter />}
+              {mobileChapterIdx === 2 && <PlatePress progress={scrollYProgress} mobileCenter />}
+              {mobileChapterIdx === 3 && <PlateBottle progress={scrollYProgress} mobileCenter />}
+            </motion.figure>
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#0E0A06] to-transparent"
@@ -622,7 +662,7 @@ export function ScrollStory({ onExploreShop }) {
               <button
                 type="button"
                 aria-label="Jump to shop"
-                onClick={onExploreShop}
+                onClick={exploreShop}
                 className="h-1.5 w-1 rounded-full bg-[#FCF8EE]/45"
               />
             </div>
@@ -669,7 +709,7 @@ export function ScrollStory({ onExploreShop }) {
                       key={segIdx}
                       type="button"
                       aria-label={segIdx < 4 ? `Chapter ${segIdx + 1}` : 'Shop'}
-                      onClick={() => (segIdx < 4 ? setMobileChapterIdx(segIdx) : onExploreShop?.())}
+                      onClick={() => (segIdx < 4 ? setMobileChapterIdx(segIdx) : exploreShop())}
                       className={cn(
                         'h-[3px] rounded-full transition-colors',
                         segIdx <= mobileChapterIdx ? 'bg-[#E8A93B]' : 'bg-[#FCF8EE]/20'
@@ -693,7 +733,7 @@ export function ScrollStory({ onExploreShop }) {
                       onClick={() =>
                         mobileChapterIdx < 3
                           ? setMobileChapterIdx((i) => i + 1)
-                          : onExploreShop?.()
+                          : exploreShop()
                       }
                       className="text-[#F2BE5C] font-semibold"
                     >

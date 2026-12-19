@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Package, MessageCircle, Eye, CheckCircle2, Clock } from 'lucide-react';
 import API from '@/services/api';
-import { ORDER_STATUS_META, STORE_INFO, formatINR } from '@/lib/utils';
+import { ORDER_STATUS_META, formatINR, getWhatsAppOrderLink } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -44,45 +44,13 @@ const OrderHistory = () => {
     fetchOrders();
   }, []);
 
-  const getWhatsAppLink = (order) => {
-    const itemsText = order.items
-      .map(
-        (item) =>
-          `- ${item.productName} (${item.productUnit}) x ${item.quantity} (₹${item.subtotal.toFixed(2)})`
-      )
-      .join('\n');
-
-    const messageText = `Hello Parvati Shankar Oils, I would like to place an order.
-
-*Order Summary:*
-Order ID: #${order.id}
-Date: ${new Date(order.createdAt).toLocaleDateString()}
-
-*Items:*
-${itemsText}
-
-*Total Amount:* ₹${order.totalAmount.toFixed(2)}
-*Payment Mode:* ${order.paymentMode === 'COD' ? 'Cash on Delivery (COD)' : 'Razorpay Online'}
-
-*Delivery Address:*
-${order.deliveryAddress}
-
-*Customer Contact:*
-${order.phone}
-
-Thank you!`;
-
-    return `https://wa.me/${STORE_INFO.phoneRaw}?text=${encodeURIComponent(messageText)}`;
-  };
-
-  const handleWhatsAppRedirect = async (order) => {
+  const markWhatsAppOpened = async (order) => {
     try {
       await API.put(`/api/orders/${order.id}/whatsapp`);
       fetchOrders();
     } catch (error) {
-      console.error('Error marking WhatsApp sent:', error);
+      console.error('Error recording WhatsApp handoff:', error);
     }
-    window.open(getWhatsAppLink(order), '_blank');
   };
 
   if (loading) {
@@ -161,7 +129,7 @@ Thank you!`;
                       {order.whatsappSent ? (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-status-success">
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          Sent
+                          Opened
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-xs text-secondary">
@@ -183,10 +151,12 @@ Thank you!`;
                         <Button
                           variant="whatsapp"
                           size="sm"
-                          onClick={() => handleWhatsAppRedirect(order)}
+                          asChild
                         >
-                          <MessageCircle className="h-3.5 w-3.5" />
-                          WhatsApp
+                          <a href={getWhatsAppOrderLink(order)} target="_blank" rel="noopener noreferrer" onClick={() => markWhatsAppOpened(order)}>
+                            <MessageCircle className="h-3.5 w-3.5" />
+                            WhatsApp
+                          </a>
                         </Button>
                       </div>
                     </TableCell>
@@ -257,9 +227,11 @@ Thank you!`;
                 <Button variant="outline" onClick={() => setSelectedOrder(null)}>
                   Close
                 </Button>
-                <Button variant="whatsapp" onClick={() => handleWhatsAppRedirect(selectedOrder)}>
-                  <MessageCircle className="h-4 w-4" />
-                  Send to WhatsApp
+                <Button variant="whatsapp" asChild>
+                  <a href={getWhatsAppOrderLink(selectedOrder)} target="_blank" rel="noopener noreferrer" onClick={() => markWhatsAppOpened(selectedOrder)}>
+                    <MessageCircle className="h-4 w-4" />
+                    Send to WhatsApp
+                  </a>
                 </Button>
               </DialogFooter>
             </>

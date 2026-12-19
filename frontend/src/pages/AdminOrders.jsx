@@ -179,11 +179,11 @@ const AdminOrders = () => {
                   </TableCell>
                   <TableCell>
                     {order.whatsappSent ? (
-                      <Badge variant="success">Sent</Badge>
+                      <Badge variant="success">Opened</Badge>
                     ) : (
                       <span className="inline-flex items-center gap-1 text-xs text-secondary">
                         <Clock className="h-3.5 w-3.5" />
-                        Unsent
+                        Not opened
                       </span>
                     )}
                   </TableCell>
