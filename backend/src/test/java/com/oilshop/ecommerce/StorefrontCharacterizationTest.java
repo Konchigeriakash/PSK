@@ -434,6 +434,51 @@ class StorefrontCharacterizationTest {
                 .andExpect(jsonPath("$.content[0].stockAfter").value(9));
     }
 
+    @Test
+    void concurrentRetriesAndCancellationsMutateStockExactlyOnce() throws Exception {
+        String customer = createCustomer();
+        long product = createProduct(adminToken, "Fixture concurrent retry " + UUID.randomUUID(), 10.00, 4);
+        addToCart(customer, product, 2);
+        String key = UUID.randomUUID().toString();
+
+        var orders = concurrently(() -> read(mvc.perform(authorized(post("/api/orders"), customer)
+                        .header("Idempotency-Key", key).contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(orderBody())))
+                .andExpect(status().isOk()).andReturn()).path("id").asLong());
+        assertEquals(orders.get(0), orders.get(1));
+        assertEquals(2, stockOf(product));
+
+        long id = orders.get(0);
+        concurrently(() -> changeStatus(id, "CANCELLED").andExpect(status().isOk()).andReturn().getResponse().getStatus());
+        assertEquals(4, stockOf(product));
+        mvc.perform(authorized(get("/api/admin/products/{id}/inventory", product), adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(3))
+                .andExpect(jsonPath("$.content[0].reason").value("CANCELLATION"))
+                .andExpect(jsonPath("$.content[1].reason").value("CHECKOUT"));
+    }
+
+    private <T> java.util.List<T> concurrently(java.util.concurrent.Callable<T> operation) throws Exception {
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        java.util.concurrent.Callable<T> task = () -> {
+            ready.countDown();
+            if (!start.await(10, TimeUnit.SECONDS)) throw new IllegalStateException("Start signal timed out");
+            return operation.call();
+        };
+        try {
+            Future<T> first = executor.submit(task);
+            Future<T> second = executor.submit(task);
+            org.junit.jupiter.api.Assertions.assertTrue(ready.await(10, TimeUnit.SECONDS));
+            start.countDown();
+            return java.util.List.of(first.get(30, TimeUnit.SECONDS), second.get(30, TimeUnit.SECONDS));
+        } finally {
+            start.countDown();
+            executor.shutdownNow();
+        }
+    }
+
     private String uniqueEmail() {
         return "fixture-" + UUID.randomUUID() + "@example.test";
     }
