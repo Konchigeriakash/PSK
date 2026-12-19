@@ -2,6 +2,10 @@ package com.oilshop.ecommerce.controller;
 
 import com.oilshop.ecommerce.dto.DashboardStatsDTO;
 import com.oilshop.ecommerce.dto.OrderResponse;
+import com.oilshop.ecommerce.dto.OrderStatusRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import com.oilshop.ecommerce.service.DashboardService;
 import com.oilshop.ecommerce.service.OrderService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,14 +30,14 @@ public class AdminController {
     }
 
     @GetMapping("/orders")
-    public ResponseEntity<List<OrderResponse>> getAllOrders(@RequestParam(required = false) String status) {
+    public ResponseEntity<List<OrderResponse>> getAllOrders(@RequestParam(required = false) @Size(max = 32) String status) {
         return ResponseEntity.ok(orderService.getAllOrders(status));
     }
 
     @PatchMapping("/orders/{id}/status")
-    public ResponseEntity<?> updateOrderStatus(@PathVariable Long id, @RequestBody Map<String, String> payload) {
+    public ResponseEntity<?> updateOrderStatus(@PathVariable @Positive Long id, @Valid @RequestBody OrderStatusRequest payload) {
         try {
-            String status = payload.get("status");
+            String status = payload.status();
             if (status == null || status.trim().isEmpty()) {
                 throw new IllegalArgumentException("Status string is required");
             }

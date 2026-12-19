@@ -9,6 +9,8 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
 
@@ -22,8 +24,15 @@ public class CustomUserDetailsService implements UserDetailsService {
     @Override
     @Transactional
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found with email : " + email));
+        String identifier = email.trim();
+        User user = userRepository.findByEmail(identifier).orElse(null);
+        if (user == null) {
+            List<User> matches = userRepository.findAllByEmailIgnoreCase(identifier);
+            if (matches.size() != 1) {
+                throw new UsernameNotFoundException("Invalid credentials");
+            }
+            user = matches.get(0);
+        }
         return UserPrincipal.create(user);
     }
 

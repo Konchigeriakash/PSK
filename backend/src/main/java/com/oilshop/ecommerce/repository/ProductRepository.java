@@ -1,5 +1,8 @@
 package com.oilshop.ecommerce.repository;
 
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
+import java.util.Optional;
 import com.oilshop.ecommerce.model.Product;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -10,6 +13,10 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface ProductRepository extends JpaRepository<Product, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT e FROM Product e WHERE e.id = :id")
+    Optional<Product> findByIdForUpdate(@Param("id") Long id);
+
     
     @Query("SELECT p FROM Product p WHERE p.isActive = true AND " +
            "(:category IS NULL OR :category = '' OR p.category = :category) AND " +
