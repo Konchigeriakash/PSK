@@ -4,3 +4,5 @@ target/
 .mvn/
 postman/
 *.md
+.env
+.env.*
