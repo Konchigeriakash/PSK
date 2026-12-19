@@ -4,24 +4,26 @@
 
 A full-stack storefront built for **Parvati Shankar Cold Pressed Edible Oil Unit**, a small business in Adur, Karnataka. Customers can explore oils, manage a cart, place an order, and continue the delivery conversation on WhatsApp. Store administrators manage products, inventory, and order status through a dedicated dashboard.
 
-**[View the live storefront](https://psk-three.vercel.app/)** · [Frontend](frontend/) · [Backend](backend/) · [API collection](backend/postman/postman_collection.json)
+**[Existing live storefront](https://psk-three.vercel.app/)** (the portfolio upgrade is pending production rollout) · [Frontend](frontend/) · [Backend](backend/) · [API collection](backend/postman/postman_collection.json)
+
+[Design decisions](docs/DESIGN_DECISIONS.md) · [Performance report](docs/PERFORMANCE.md) · [Scaling](docs/SCALING.md) · [Interview preparation](docs/INTERVIEW_PREP.md)
 
 ## Project at a glance
 
-| Layer | Technology |
-| --- | --- |
-| Frontend | React 19, Vite 8, Tailwind CSS, React Router, Axios, Motion, Astryx |
-| Backend | Java 17, Spring Boot 3.2, Spring Web, Spring Data JPA, Spring Security |
-| Data | PostgreSQL (Neon in the hosted setup) |
-| Authentication | Short-lived JWT, BCrypt password hashing, revocable HttpOnly browser sessions, customer/admin roles |
-| Deployment | Vercel frontend, Render Docker service, Neon PostgreSQL |
+| Layer | Technology | Reason |
+| --- | --- | --- |
+| Frontend | React, Vite, Tailwind CSS, Axios | Interactive storefront, cart and admin interfaces with shared client state |
+| Backend | Java 17, Spring Boot, Spring Data JPA, Spring Security | Layered REST services, transactions and role enforcement |
+| Data | PostgreSQL, Flyway | Relational constraints, row locks, decimal currency and repeatable schema changes |
+| Authentication | JWT, BCrypt, revocable HttpOnly sessions | Short-lived API access and server-controlled browser sessions |
+| Delivery | Docker Compose, GitHub Actions | Repeatable demo and automated verification |
 
 ## What you can explore
 
 - **Customer storefront:** responsive scroll-driven product story, searchable product catalog, product detail pages, cart, signup, login, and order history.
 - **Checkout:** authenticated order placement generates a pre-filled WhatsApp message for the store, including an order reference and delivery information.
 - **Administration:** role-protected product management, revenue and order summaries, low-stock indicators, and order status updates.
-- **Engineering:** REST request/response DTOs, service-layer business logic, JPA repositories, JWT request authentication, and a Postman collection for API verification.
+- **Engineering:** checkout row locking, idempotency, pre-shipment cancellation, inventory history, exact decimal pricing, Flyway migrations and validated REST DTOs.
 
 The application uses WhatsApp for order confirmation. It does not process online payments.
 
@@ -129,11 +131,17 @@ For a deployment using separate frontend/API sites, configure the exact allowed 
 | POST | `/api/auth/signup` · `/api/auth/login` | Register or authenticate |
 | GET | `/api/products` · `/api/products/{id}` | Browse and inspect products |
 | GET / POST / PUT / DELETE | `/api/cart` | Manage the customer's cart |
-| POST | `/api/orders` | Place an order |
+| POST | `/api/orders` | Place an order, optionally using an Idempotency-Key header |
 | GET | `/api/orders/my` | View customer orders |
 | GET / POST / PUT / DELETE | `/api/admin/products` | Admin product management |
 | GET | `/api/admin/orders` | Admin order list |
+| PATCH | `/api/admin/orders/{id}/status` | Advance fulfillment or cancel before shipment |
+| GET | `/api/admin/products/{id}/inventory` | Paginated inventory movement history |
 | GET | `/api/admin/dashboard/summary` | Admin dashboard metrics |
+
+## Performance
+
+On the same CI runner with 20,000 synthetic orders, dashboard median latency fell from 115.275 ms to 17.705 ms after moving aggregation into PostgreSQL. [Methodology and raw results](docs/PERFORMANCE.md).
 
 ## Development checks
 
@@ -169,6 +177,6 @@ Import [the Postman collection](backend/postman/postman_collection.json), set th
 
 See [deployment guide](docs/DEPLOYMENT.md) for an isolated free-tier portfolio demo, configuration and verification steps.
 
-The frontend is configured for Vercel, the backend for Render using [backend/Dockerfile](backend/Dockerfile), and PostgreSQL for Neon. Production credentials are supplied through hosting environment variables. Before releasing the account/session changes, provision a unique signing key, review existing admin accounts and rotate credentials where needed, set explicit CORS/cookie settings, and verify the new session table and hosted authentication. The in-memory rate limiter is scoped to one API instance; confirm the deployment's proxy address behavior. The [frontend README](frontend/README.md) covers the storefront components and design implementation.
+The existing storefront is configured for Vercel, the backend for Render using [backend/Dockerfile](backend/Dockerfile), and PostgreSQL for Neon. Production credentials are supplied through hosting environment variables. Before releasing the account/session changes, provision a unique signing key, review existing admin accounts and rotate credentials where needed, set explicit CORS/cookie settings, and verify the new session table and hosted authentication. The in-memory rate limiter is scoped to one API instance; confirm the deployment's proxy address behavior. The [frontend README](frontend/README.md) covers the storefront components and design implementation.
 
 Built for Parvati Shankar Cold Pressed Edible Oil Unit. All rights reserved unless otherwise specified.

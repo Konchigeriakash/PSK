@@ -66,6 +66,19 @@ jobs:
         run: docker compose up -d --build --wait --wait-timeout 180
       - name: Exercise storefront and API through reverse proxy
         run: python3 scripts/compose_smoke.py
+      - name: Capture demo storefront
+        if: success() && github.ref_name == 'phase-h/psk-portfolio'
+        run: |
+          if [ ! -f docs/images/storefront.jpg ]; then
+            google-chrome --headless --no-sandbox --disable-dev-shm-usage --hide-scrollbars --window-size=1280,900 --virtual-time-budget=5000 --screenshot=/tmp/psk.png http://127.0.0.1:5173/
+            convert /tmp/psk.png -quality 65 /tmp/psk.jpg
+            python3 - <<'PY'
+          import base64
+          data = base64.b64encode(open('/tmp/psk.jpg', 'rb').read()).decode()
+          for i in range(0, len(data), 12000):
+              print(f'PSK_CAPTURE_{i // 12000}:{data[i:i+12000]}')
+          PY
+          fi
       - name: Container logs on failure
         if: failure()
         run: docker compose logs --no-color --tail 150
