@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Eye, CheckCircle2, AlertCircle, Clock } from 'lucide-react';
 import API from '@/services/api';
+import { allowedOrderStatuses } from '@/lib/orderRules';
 import { ORDER_STATUS_META, formatINR, cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -58,7 +59,7 @@ const AdminOrders = () => {
       setTimeout(() => setMessage(null), 3200);
     } catch (error) {
       console.error('Error changing order status:', error);
-      setMessage({ type: 'error', text: 'Failed to update order status.' });
+      setMessage({ type: 'error', text: error.response?.data?.message || 'Failed to update order status.' });
       setTimeout(() => setMessage(null), 3200);
     }
   };
@@ -196,7 +197,7 @@ const AdminOrders = () => {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {ORDER_STATUSES.map((s) => (
+                        {allowedOrderStatuses(order.status).map((s) => (
                           <SelectItem key={s} value={s} className="font-code text-xs">
                             {s}
                           </SelectItem>

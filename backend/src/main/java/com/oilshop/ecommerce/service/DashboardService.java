@@ -2,7 +2,6 @@ package com.oilshop.ecommerce.service;
 
 import com.oilshop.ecommerce.dto.DashboardStatsDTO;
 import com.oilshop.ecommerce.dto.ProductDTO;
-import com.oilshop.ecommerce.model.OrderStatus;
 import com.oilshop.ecommerce.repository.OrderItemRepository;
 import com.oilshop.ecommerce.repository.OrderRepository;
 import com.oilshop.ecommerce.repository.ProductRepository;
@@ -31,19 +30,7 @@ public class DashboardService {
     }
 
     public DashboardStatsDTO getStats() {
-        long totalOrders = orderRepository.count();
-        
-        long pendingOrdersCount = orderRepository.findAll().stream()
-                .filter(o -> o.getStatus() == OrderStatus.PLACED)
-                .count();
-
-        double totalRevenue = orderRepository.findAll().stream()
-                .filter(o -> o.getStatus() != OrderStatus.CANCELLED)
-                .mapToDouble(o -> o.getTotalAmount())
-                .sum();
-
-        // Round to 2 decimal places
-        totalRevenue = Math.round(totalRevenue * 100.0) / 100.0;
+        OrderRepository.DashboardTotals totals = orderRepository.findDashboardTotals();
 
         // Threshold of 10 items considered low stock
         List<ProductDTO> lowStockProducts = productRepository.findAll().stream()
@@ -60,6 +47,7 @@ public class DashboardService {
                 ))
                 .collect(Collectors.toList());
 
-        return new DashboardStatsDTO(totalRevenue, totalOrders, pendingOrdersCount, lowStockProducts, topSellingProducts);
+        return new DashboardStatsDTO(totals.getTotalRevenue(), totals.getTotalOrders(),
+                totals.getPendingOrdersCount(), lowStockProducts, topSellingProducts);
     }
 }

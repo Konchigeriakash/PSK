@@ -1,27 +1,16 @@
-# ---------- Stage 1: Build the application ----------
 FROM maven:3.9-eclipse-temurin-17 AS build
-
 WORKDIR /app
-
-# Copy only the pom first so Docker can cache the downloaded dependencies
-# as long as pom.xml doesn't change (speeds up future builds a lot)
-COPY pom.xml .
-RUN mvn dependency:go-offline -B
-
-# Now copy the actual source code and build the jar
+COPY pom.xml checkstyle.xml ./
+RUN mvn -B dependency:go-offline
 COPY src ./src
-RUN mvn clean package -DskipTests -B
+RUN mvn -B clean package -DskipTests
 
-# ---------- Stage 2: Run the application ----------
 FROM eclipse-temurin:17-jre-jammy
-
 WORKDIR /app
-
-# Copy only the built jar from the build stage (keeps final image small)
+RUN apt-get update && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system psk && useradd --system --gid psk psk
 COPY --from=build /app/target/*.jar app.jar
-
-# Render (and most hosts) inject PORT automatically; app.properties already
-# reads server.port=${PORT:8080}
-EXPOSE 8080
-
+USER psk
+EXPOSE 8081
 ENTRYPOINT ["java", "-jar", "app.jar"]

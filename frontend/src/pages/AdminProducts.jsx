@@ -26,10 +26,64 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 
+const HistoryDialog = ({ product, onClose }) => {
+  const [page, setPage] = useState(0);
+  const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    let current = true;
+    API.get(`/api/admin/products/${product.id}/inventory`, { params: { page, size: 10 } })
+      .then(({ data }) => { if (current) setResult({ page, data }); })
+      .catch(() => { if (current) setResult({ page, error: true }); });
+    return () => { current = false; };
+  }, [product.id, page]);
+
+  const data = result?.page === page ? result.data : null;
+  const error = result?.page === page && result.error;
+
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Inventory history</DialogTitle>
+          <DialogDescription>{product.name}</DialogDescription>
+        </DialogHeader>
+        {error ? <p>Unable to load inventory history.</p> : !data ? <p>Loading history…</p> : (
+          <>
+            <div className="max-h-[50vh] overflow-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow><TableHead>Reason</TableHead><TableHead>Stock</TableHead><TableHead>Order</TableHead><TableHead>Time</TableHead></TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.content.map((movement) => (
+                    <TableRow key={movement.id}>
+                      <TableCell>{movement.reason.replaceAll('_', ' ')}</TableCell>
+                      <TableCell>{movement.stockBefore} → {movement.stockAfter}</TableCell>
+                      <TableCell>{movement.orderId ? `#${movement.orderId}` : '—'}</TableCell>
+                      <TableCell>{new Date(`${movement.createdAt}Z`).toLocaleString()}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              {data.content.length === 0 && <p>No inventory movements recorded.</p>}
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</Button>
+              <Button variant="outline" size="sm" disabled={data.last} onClick={() => setPage(page + 1)}>Next</Button>
+            </div>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+};
+
 const AdminProducts = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState(null);
+  const [historyProduct, setHistoryProduct] = useState(null);
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editProductId, setEditProductId] = useState(null);
@@ -274,6 +328,7 @@ const AdminProducts = () => {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="inline-flex items-center gap-2">
+                      <Button variant="outline" size="sm" onClick={() => setHistoryProduct(prod)}>History</Button>
                       <Button variant="outline" size="sm" onClick={() => handleOpenEditForm(prod)}>
                         <Pencil className="h-3.5 w-3.5" />
                         Edit
@@ -294,6 +349,8 @@ const AdminProducts = () => {
           </Table>
         </Card>
       )}
+
+      {historyProduct && <HistoryDialog product={historyProduct} onClose={() => setHistoryProduct(null)} />}
 
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
         <DialogContent className="max-w-xl">

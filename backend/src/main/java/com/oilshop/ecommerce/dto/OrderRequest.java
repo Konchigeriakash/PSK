@@ -1,14 +1,21 @@
 package com.oilshop.ecommerce.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Pattern;
 
 public class OrderRequest {
     @NotBlank(message = "Delivery address is required")
+    @Size(max = 1000)
     private String deliveryAddress;
 
     @NotBlank(message = "Contact phone number is required")
+    @Size(max = 25)
+    @Pattern(regexp = "[+0-9 ()-]{7,25}")
     private String phone;
 
+    @Size(max = 20)
+    @Pattern(regexp = "^ *(?:COD|RAZORPAY)? *$")
     private String paymentMode = "COD"; // default to COD
 
     public OrderRequest() {}

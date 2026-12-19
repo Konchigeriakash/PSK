@@ -1,0 +1,52 @@
+name: PSK dashboard benchmark
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase-g/psk-performance]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/performance.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: psk_characterization
+          POSTGRES_USER: psk_test
+          POSTGRES_PASSWORD: psk-test-only
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U psk_test -d psk_characterization"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PSK_BENCHMARK: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Check out measured baseline
+        uses: actions/checkout@v4
+        with:
+          ref: dba532a7cb8910d9845ce78b50ee3271ef7e1880
+          path: benchmark-baseline
+      - name: Measure baseline dashboard
+        working-directory: benchmark-baseline/backend
+        run: mvn -B -Dtest=DashboardPerformanceTest test
+      - name: Measure candidate dashboard
+        working-directory: backend
+        run: mvn -B -Dtest=DashboardPerformanceTest test
