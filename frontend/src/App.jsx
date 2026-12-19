@@ -43,7 +43,7 @@ function AnimatedRoutes() {
           <Route
             path="/cart"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute customerOnly>
                 <Cart />
               </ProtectedRoute>
             }
@@ -51,7 +51,7 @@ function AnimatedRoutes() {
           <Route
             path="/checkout"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute customerOnly>
                 <Checkout />
               </ProtectedRoute>
             }
@@ -59,7 +59,7 @@ function AnimatedRoutes() {
           <Route
             path="/orders"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute customerOnly>
                 <OrderHistory />
               </ProtectedRoute>
             }
