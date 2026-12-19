@@ -6,7 +6,33 @@ A full-stack storefront built for **Parvati Shankar Cold Pressed Edible Oil Unit
 
 **[View the live storefront](https://psk-three.vercel.app/)** · [Frontend](frontend/) · [Backend](backend/) · [API collection](backend/postman/postman_collection.json)
 
-## Project at a glance
+## Portfolio engineering upgrade
+
+The [completed engineering branch](https://github.com/Konchigeriakash/PSK/tree/phase-h/psk-portfolio) contains a separate Docker demo and reliability/security improvements. The live storefront above currently runs the existing production version.
+
+[Upgrade README](https://github.com/Konchigeriakash/PSK/blob/phase-h/psk-portfolio/README.md) · [Design decisions](https://github.com/Konchigeriakash/PSK/blob/phase-h/psk-portfolio/docs/DESIGN_DECISIONS.md) · [Performance report](https://github.com/Konchigeriakash/PSK/blob/phase-h/psk-portfolio/docs/PERFORMANCE.md) · [Review PR](https://github.com/Konchigeriakash/PSK/pull/9)
+
+![PSK portfolio storefront](https://raw.githubusercontent.com/Konchigeriakash/PSK/phase-h/psk-portfolio/docs/images/storefront.jpg)
+
+- Transactional checkout with row locking and idempotent retries.
+- Flyway migrations, exact decimal pricing and database constraints.
+- Revocable browser sessions, rate limiting, input validation and role enforcement.
+- Pre-shipment cancellation with stock restoration and paginated inventory movement history.
+- PostgreSQL integration tests and a one-command Docker Compose demo.
+
+On 20,000 synthetic orders, the admin dashboard median fell from **115.275 ms to 17.705 ms** (6.5×) after moving aggregation into PostgreSQL. [Benchmark and methodology](https://github.com/Konchigeriakash/PSK/blob/phase-h/psk-portfolio/docs/PERFORMANCE.md).
+
+To explore the upgraded local demo independently of production:
+
+```bash
+git clone --branch phase-h/psk-portfolio https://github.com/Konchigeriakash/PSK.git
+cd PSK
+docker compose up --build --wait
+```
+
+Open [http://localhost:5173](http://localhost:5173) and use the [local demo credentials](https://github.com/Konchigeriakash/PSK/blob/phase-h/psk-portfolio/docs/DEPLOYMENT.md). The upgrade is pending production rollout.
+
+## Project at a glance (existing production version)
 
 | Layer | Technology |
 | --- | --- |
